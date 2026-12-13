@@ -1,8 +1,10 @@
 # Neuvi Investigation Studio
 
-Standalone development workspace for **Neuvi Investigation Studio**, an evidence-first retail security investigation workbench built with strict separation from the production Neuvi platform repository.
+Standalone workspace for **Neuvi Investigation Studio**, an interactive, presentation-grade simulation of Neuvi's Investigation Agent built with strict separation from the production Neuvi platform repository.
 
-> **Application:** Lightweight, interactive, animated single-page visualization of Neuvi's Investigation Agent architecture — covering evidence collection, semantic reasoning, bounded evidence waiting, alert decisions, false-positive filtering, provider failures, immediate bypass, human review, and clearly badged Proposed V2+ capabilities.
+> **Two Modes in One SPA:**
+> - **Demo View (Default):** Executive & operator presentation flow — 5–7 large visual stages, bespoke dual-tone emblems, visual evidence scenes, continuous calm living animation (no short video scrubber), 5 real-world scenarios (Suspicious Behavior, False Positive Filtered, Insufficient Evidence / Human Review, Serious Threat Immediate Bypass, Agent Unavailable Fail-Open), optional Proposed V2+ roadmap toggle, and Fullscreen Presentation (`P`).
+> - **Technical View (Optional):** Deep engineering architecture view powered by `@xyflow/react` — 4 swimlanes, 6 deterministic technical scenarios + edge-case variants, interactive step scrubber, and evidence/audit inspector.
 
 ## Quick Start (Loopback Only)
 
@@ -49,7 +51,17 @@ neuvi-investigation-studio/
 │   │   └── studio/                   # Project-scoped Antigravity MCP plugin (Playwright, Chrome DevTools, Context7)
 │   ├── agents/                       # Role contracts: Lead, Research, Frontend, Independent Reviewer
 │   └── multi-agent-workflow.json     # Machine-readable multi-agent policy (max concurrency = 2, worktrees)
+├── src/
+│   ├── demo/                         # Default executive Demo View (5 scenarios, living animation, custom SVG scenes)
+│   ├── components/                   # Optional Technical View (@xyflow/react 4-swimlane graph & inspector)
+│   ├── engine/                       # Deterministic technical scenarios & timeline resolver
+│   └── styles/                       # Dark & Editorial Light WCAG AA tokens + reduced-motion CSS
+├── tests/                            # Playwright headless E2E suite (Demo + Technical views)
 └── docs/
+    ├── screenshots/                  # Verified presentation screenshots (Dark, Light, Fullscreen, Technical)
+    ├── RESEARCH.md                   # Platform & enterprise investigation architecture research
+    ├── ARCHITECTURE.md               # Studio architectural specification
+    ├── IMPLEMENTATION_PLAN.md        # Phased delivery blueprint
     ├── ENVIRONMENT_READINESS.md      # Full environment audit, verification results, and blockers
     ├── MCP_SETUP.md                  # Official MCP configuration and verification reference
     └── MULTI_AGENT_WORKFLOW.md       # Multi-agent orchestration guide for T3 Code

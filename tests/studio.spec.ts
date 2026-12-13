@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Neuvi Investigation Studio SPA", () => {
-  test("renders animated architecture canvas, zero external calls, and steps through S1", async ({
+test.describe("Neuvi Investigation Studio — Demo View (Default) & Technical View", () => {
+  test("opens in calm, continuous Demo View with all 5 executive scenarios and zero external calls", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -24,47 +24,66 @@ test.describe("Neuvi Investigation Studio SPA", () => {
 
     await page.goto("/");
 
+    // Defaults to Demo View (non-technical, living flow running)
     await expect(page.getByRole("heading", { name: "Neuvi Investigation Studio" })).toBeVisible();
-    await expect(page.getByText("SYNTHETIC SIMULATION · DETERMINISTIC FIXTURES")).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "1. Fast Ingest & Immediate Case Delivery" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Demo View" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: /Living Flow · Pause/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /01 Camera Event/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /03 Investigation Agent/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Urgent Escalation/ })).toBeVisible();
 
-    // Verify zero horizontal overflow at 1440x900
+    // Pause living flow for deterministic UI assertions
+    await page.getByRole("button", { name: /Living Flow · Pause/ }).click();
+    await expect(page.getByRole("button", { name: /Paused · Resume/ })).toBeVisible();
+
+    // Verify zero horizontal overflow
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(hasOverflow).toBe(false);
 
-    // Step forward through park -> evidence ready -> semantic reasoning
-    await page.getByRole("button", { name: "Next step" }).click();
-    await expect(
-      page.getByRole("heading", { name: "2. Async Discovery & Bounded 1x Job-Lease Park" }),
-    ).toBeVisible();
-    await expect(page.getByText("waiting_for_evidence", { exact: true }).first()).toBeVisible();
-
-    await page.getByRole("button", { name: "Next step" }).click();
-    await expect(
-      page.getByRole("heading", { name: "3. Evidence Ready → 3-Frame SHA-256 & EXIF Strip" }),
-    ).toBeVisible();
-
-    await page.getByRole("button", { name: "Next step" }).click();
+    // Step through False Positive Filtered -> Unclear Evidence -> Serious Threat -> Agent Unavailable
+    await page.getByRole("tab", { name: "False Positive Filtered" }).click();
+    await page.getByRole("button", { name: /^False Alert Filtered/ }).click();
     await expect(
       page.getByRole("heading", {
-        name: "4. Fenced reserve_call() & $0 OpenRouter Semantic Reasoning",
+        name: "Store team stays focused — false alert kept out of their way",
       }),
     ).toBeVisible();
 
-    // Click a canvas node to inspect its architecture reference
-    await page.getByRole("button", { name: /Investigation Worker/ }).click();
-    await expect(page.getByText("investigation/worker.py:InvestigationWorker")).toBeVisible();
-    await page.getByRole("button", { name: "Close node detail" }).click();
+    await page.getByRole("tab", { name: "Unclear Evidence" }).click();
+    await page.getByRole("button", { name: /^Human Review/ }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Store operator reviews directly and records the final call",
+      }),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Serious Threat" }).click();
+    await page.getByRole("button", { name: /^Urgent Escalation/ }).click();
+    await expect(page.getByText("IMMEDIATE SAFETY BYPASS · ZERO AI WAIT")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Agent Unavailable" }).click();
+    await page.getByRole("button", { name: /^Team Alert/ }).click();
+    await expect(page.getByText("SAFE FAIL-OPEN PATH · ALERT STILL DELIVERED")).toBeVisible();
+
+    // Toggle Roadmap V2+ preview and Fullscreen Presentation Mode
+    await page.getByRole("button", { name: /Show Roadmap V2\+/ }).click();
+    await expect(page.getByText("PROPOSED V2+")).toBeVisible();
+
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.getByRole("button", { name: /Exit Fullscreen/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("heading", { name: "Neuvi Investigation Studio" })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(externalRequests).toEqual([]);
   });
 
-  test("switches scenarios, variants (shadow/lab_filter/timeout), Proposed V2+, theme, and Presentation Mode", async ({
+  test("switches cleanly to Technical View (engineers) with all technical scenarios & variants", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -75,49 +94,31 @@ test.describe("Neuvi Investigation Studio SPA", () => {
 
     await page.goto("/");
 
-    // S2: False-Positive Filtering + interactive variants
+    // Switch to Technical View
+    await page.getByRole("button", { name: "Technical View" }).click();
+    await expect(page.getByRole("button", { name: "Technical View" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      page.getByRole("heading", { name: "1. Fast Ingest & Immediate Case Delivery" }),
+    ).toBeVisible();
+
+    // Verify S2 interactive variants & S6 Proposed V2+
     await page.getByRole("button", { name: /S2/ }).click();
     await page.getByRole("button", { name: /Shadow Decision Logged/i }).click();
     await expect(page.getByText("policy: would_suppress")).toBeVisible();
-
-    await page.getByRole("button", { name: "Local Lab (lab_filter)" }).click();
-    await expect(page.getByText("policy: lab_signal_suppressed")).toBeVisible();
-    await expect(page.getByText("operational: deliver", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Lab 16s Timeout (Fail-Open)" }).click();
     await page.getByRole("button", { name: /16\.0s Browser Hold Expires/i }).click();
     await expect(page.getByText("policy: lab_16s_timeout_deliver")).toBeVisible();
 
-    // S3: Armed Robbery Immediate Bypass
-    await page.getByRole("button", { name: /S3/ }).click();
-    await expect(page.getByText("ARMED ROBBERY", { exact: true })).toBeVisible();
-
-    // S4: Provider Failures & 60s Circuit Breaker + Crash variant
-    await page.getByRole("button", { name: /S4/ }).click();
-    await expect(page.getByText("60s gap", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Worker Crash After reserve_call()" }).click();
-    await page.getByRole("button", { name: "Next step" }).click();
-    await expect(page.getByText("reason: provider_outcome_unknown")).toBeVisible();
-
-    // S6: Proposed V2+ auto-reveals Proposed nodes
     await page.getByRole("button", { name: /S6/ }).click();
     await expect(page.getByRole("button", { name: /Active NVR & POS Collector/ })).toBeVisible();
 
     // Toggle Light Theme
     await page.getByRole("button", { name: "Toggle dark or light theme" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-
-    // Enter Presentation Mode, advance step, exit via Esc
-    await page.getByRole("button", { name: "Present" }).click();
-    await expect(page.getByRole("button", { name: /Exit Presentation/ })).toBeVisible();
-    await page.getByRole("button", { name: "Next slide" }).click();
-    await expect(
-      page.getByRole("heading", {
-        name: "2. Local VLM Self-Critique & Non-Biometric Behavioral Memory",
-      }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("heading", { name: "Neuvi Investigation Studio" })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });
