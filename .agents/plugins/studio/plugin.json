@@ -1,0 +1,5 @@
+{
+  "name": "studio",
+  "version": "1.0.0",
+  "description": "Project-scoped Playwright, Chrome DevTools, and Context7 MCP connectors for Neuvi Investigation Studio."
+}

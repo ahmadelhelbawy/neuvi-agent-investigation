@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "neuvi-investigation-studio",
+  "workspaceRoot": "/home/helbawi/projects/neuvi-investigation-studio",
+  "referenceRepository": {
+    "path": "/home/helbawi/projects/neuvi-platform",
+    "access": "read-only"
+  },
+  "concurrency": {
+    "maxActiveSubagents": 2,
+    "maxParallelWriters": 2,
+    "requireIsolatedWorktreeForParallelWrites": true,
+    "allowNestedSubagentSpawning": false
+  },
+  "delegationPolicy": {
+    "orchestratorCapabilitiesCheckOncePerThread": true,
+    "preferNativeSubagentForSameProviderDefaultSettings": true,
+    "requireT3DelegateTaskFor": [
+      "isolated-worktree-execution",
+      "cross-provider-delegation",
+      "explicit-model-or-effort-overrides",
+      "fresh-context-independent-review"
+    ],
+    "forbidManualShellWorktreesForDelegates": true,
+    "forbidPollingLoops": true
+  },
+  "verifiedProviders": {
+    "antigravity": {
+      "available": true,
+      "canRunChildTask": true,
+      "canRunCrossProviderChildTask": true,
+      "recommendedModels": [
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "claude-sonnet-5-5",
+        "claude-opus-5-5"
+      ]
+    },
+    "codex": {
+      "available": true,
+      "canRunChildTask": true,
+      "canRunCrossProviderChildTask": true,
+      "recommendedModels": [
+        "gpt-6.3-astra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol"
+      ]
+    },
+    "claudeAgent": {
+      "available": false,
+      "canRunChildTask": false,
+      "blocker": "Claude Code CLI is not authenticated (run `claude auth login` to enable direct claudeAgent delegation; Claude 5.5 models remain available through the antigravity provider)."
+    }
+  },
+  "roles": {
+    "lead-agent": {
+      "contract": ".agents/agents/lead-agent.md",
+      "access": "read-write",
+      "workspaceMode": "project-root",
+      "defaultProvider": "antigravity",
+      "defaultModel": "gemini-4-neon",
+      "skills": [
+        "software-architecture",
+        "multi-agent-orchestration",
+        "api-and-interface-design"
+      ]
+    },
+    "research-specialist": {
+      "contract": ".agents/agents/research-specialist.md",
+      "access": "read-only",
+      "workspaceMode": "inherit",
+      "invocation": "native-subagent-or-delegate",
+      "defaultProvider": "antigravity",
+      "defaultModel": "gemini-4-neon",
+      "skills": [
+        "source-driven-development",
+        "context7-mcp",
+        "software-architecture"
+      ]
+    },
+    "frontend-specialist": {
+      "contract": ".agents/agents/frontend-specialist.md",
+      "access": "read-write",
+      "workspaceMode": "worktree-when-parallel",
+      "invocation": "t3-delegate-task",
+      "defaultProvider": "antigravity",
+      "defaultModel": "gemini-4-neon",
+      "alternateCrossProvider": {
+        "provider": "codex",
+        "model": "gpt-6.2-astra",
+        "options": {
+          "reasoningEffort": "high"
+        }
+      },
+      "skills": [
+        "enterprise-frontend-design",
+        "design-systems",
+        "vercel-react-best-practices",
+        "vercel-composition-patterns",
+        "react-flow-architecture",
+        "investigation-motion",
+        "deterministic-simulation",
+        "playwright-testing",
+        "chrome-devtools"
+      ]
+    },
+    "independent-reviewer": {
+      "contract": ".agents/agents/independent-reviewer.md",
+      "access": "read-only",
+      "workspaceMode": "inherit",
+      "invocation": "fresh-t3-delegate-task",
+      "defaultProvider": "codex",
+      "defaultModel": "gpt-6.3-astra",
+      "defaultOptions": {
+        "reasoningEffort": "high"
+      },
+      "fallbackSameProvider": {
+        "provider": "antigravity",
+        "model": "claude-opus-5-5",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "skills": [
+        "code-review-and-quality",
+        "security-and-hardening",
+        "software-architecture",
+        "deterministic-simulation",
+        "accessibility",
+        "a11y-debugging",
+        "web-design-guidelines"
+      ]
+    }
+  }
+}

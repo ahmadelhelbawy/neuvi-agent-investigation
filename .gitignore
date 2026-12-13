@@ -1,0 +1,59 @@
+# Dependencies & package manager caches
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+.pnp.*
+
+# Build & bundle artifacts
+dist/
+dist-ssr/
+build/
+out/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# Test & browser artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+.chrome-devtools-profile/
+
+# Environment & secrets (never commit credentials or local env overrides)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+secrets/
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+.tmp/
+tmp/
+*.swp
+*.swo
+*~
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Agent local scratch & ephemeral outputs (keep versioned .agents/ configs)
+.agents/.local/
+.agents/tmp/
+graphify-out/
+_baselines/
