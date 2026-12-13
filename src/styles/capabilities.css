@@ -1,0 +1,235 @@
+.caps {
+  min-height: 100%;
+  background: var(--table);
+  color: var(--ink);
+}
+
+.caps__mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px clamp(20px, 5vw, 64px);
+  background: var(--night);
+}
+
+.caps__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1.5px solid var(--night-line);
+  border-radius: 999px;
+  color: var(--on-night);
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.caps__back:hover {
+  border-color: var(--on-night-soft);
+}
+
+.caps__main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 88px) clamp(20px, 5vw, 64px) 72px;
+}
+
+.caps__main > section + section {
+  margin-top: clamp(56px, 8vw, 96px);
+}
+
+.caps h1 {
+  max-width: 15ch;
+  font-family: var(--display);
+  font-size: clamp(40px, 6.4vw, 76px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.caps__intro p {
+  max-width: 62ch;
+  margin-top: 24px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  color: var(--ink-soft);
+}
+
+.caps__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin-top: 26px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.caps h2 {
+  margin-bottom: 26px;
+  font-family: var(--display);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* The five rules are a numbered list because people refer to them by number. */
+.promises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0;
+  counter-reset: promise;
+  border-top: 2px solid var(--ink);
+}
+
+.promises li {
+  counter-increment: promise;
+  padding: 18px 20px 6px 0;
+}
+
+.promises li::before {
+  content: counter(promise);
+  display: block;
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--signal);
+}
+
+.promises h3 {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.promises p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.caps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cap {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 0;
+  border-radius: 20px;
+  background: var(--paper);
+}
+
+.cap > * {
+  padding: 24px 26px;
+}
+
+.cap header h3 {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.cap header p {
+  margin-top: 10px;
+  font-size: 15.5px;
+  color: var(--ink-soft);
+}
+
+.cap h4 {
+  margin-bottom: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.cap__today {
+  border-left: 2px solid var(--ink);
+}
+
+.cap__today p {
+  font-size: 15.5px;
+}
+
+.cap__next {
+  margin: 10px;
+  padding: 14px 18px 16px;
+  border: 2px dashed #8a97a4;
+  border-radius: 14px;
+}
+
+.cap__next ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 15.5px;
+}
+
+.cap__caution {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--rule);
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.cap__caution strong {
+  color: var(--ink);
+}
+
+.ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.ideas li {
+  padding: 18px 20px;
+  border: 2px dashed #8a97a4;
+  border-radius: 14px;
+}
+
+.ideas h3 {
+  font-size: 17.5px;
+  font-weight: 700;
+}
+
+.ideas p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.caps__foot {
+  margin-top: 72px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  max-width: 70ch;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.caps__foot code {
+  font-family: inherit;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+@media (max-width: 880px) {
+  .cap {
+    grid-template-columns: 1fr;
+  }
+
+  .cap__today {
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+}

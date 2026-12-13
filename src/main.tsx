@@ -1,13 +1,11 @@
-import "@fontsource/dm-sans/400.css";
-import "@fontsource/dm-sans/500.css";
-import "@fontsource/dm-sans/600.css";
-import "@fontsource/dm-sans/700.css";
-import "@fontsource/space-mono/400.css";
-import "@fontsource/space-mono/700.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/hanken-grotesk";
+import "./styles/base.css";
+import "./styles/stage.css";
+import "./styles/capabilities.css";
 import { App } from "./App";
-import "./styles/tokens.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

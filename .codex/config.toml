@@ -1,4 +1,4 @@
-# Project-scoped Codex CLI MCP configuration for Neuvi Investigation Studio
+# Project-scoped Codex CLI MCP configuration for Neuvi Investigation Agent
 
 [mcp_servers.playwright]
 command = "npx"

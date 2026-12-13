@@ -1,14 +1,14 @@
 ---
 name: enterprise-frontend-design
 description: >-
-  Establishes enterprise security-operations UI/UX direction for Neuvi Investigation
-  Studio. Use when designing workspace layouts, evidence inspection views, alert triage
+  Establishes enterprise security-operations UI/UX direction for the Neuvi Investigation
+  Agent simulation. Use when designing workspace layouts, evidence inspection views, alert triage
   surfaces, timelines, or reviewing visual hierarchy against Neuvi product standards.
 ---
 
-# Enterprise Frontend Design — Neuvi Investigation Studio
+# Enterprise Frontend Design — Neuvi Investigation Agent
 
-Design Neuvi Investigation Studio as a **serious, calm, precise, high-information-density investigation workbench** for retail security analysts and store-safety managers operating under time pressure.
+Design Neuvi Investigation Agent as a **serious, calm, precise, high-information-density investigation workbench** for retail security analysts and store-safety managers operating under time pressure.
 
 ## Core Design Principles
 

@@ -1,4 +1,4 @@
-# Neuvi Investigation Studio — Agent Guidance
+# Neuvi Investigation Agent — Agent Guidance
 
 This file is the canonical operating contract for all agents working in `/home/helbawi/projects/neuvi-investigation-studio/` (Antigravity, Codex, Claude Code, and T3 delegated subagents).
 
@@ -8,7 +8,7 @@ This file is the canonical operating contract for all agents working in `/home/h
 - **Read-only reference repository:** `/home/helbawi/projects/neuvi-platform/` is strictly **read-only**. Never modify files, Git state, Docker services, databases, credentials, `.env*` files, runtime data, or model assets in `neuvi-platform`.
 - **No data exfiltration or unapproved exposure:** Never print, copy, commit, or upload secrets, tokens, RTSP URLs, credentials, or private operational data. Never install paid services or expose local development servers publicly (bind local servers to `127.0.0.1` only).
 - **Native WSL Linux execution:** Use native Linux binaries inside WSL Ubuntu (`/home/helbawi/.local/bin/node`, `/usr/bin/git`, `/usr/bin/python3`, `/usr/bin/google-chrome`, Playwright Linux Chromium). Do not invoke Windows `/mnt/c/...` executables for development workflows.
-- **Evidence-first product honesty:** Neuvi Investigation Studio must preserve evidence traceability, clearly separate deterministic/synthetic simulation data from live operational claims, and treat loading, empty, degraded, and uncertain states as first-class UI states.
+- **Evidence-first product honesty:** Neuvi Investigation Agent must preserve evidence traceability, clearly separate deterministic/synthetic simulation data from live operational claims, and treat loading, empty, degraded, and uncertain states as first-class UI states.
 
 ## 2. Shared Skills Routing (`.agents/skills/`)
 
@@ -20,7 +20,7 @@ Load only the skill(s) matching the task from `.agents/skills/`:
 | Enterprise frontend & UI quality | `enterprise-frontend-design`, `web-design-guidelines` |
 | Design systems & tokens | `design-systems` |
 | React & TypeScript engineering | `vercel-react-best-practices`, `vercel-composition-patterns` |
-| React Flow investigation graphs | `react-flow-architecture` |
+| Node-graph canvases (not used by the current simulation) | `react-flow-architecture` |
 | Motion & transitions | `investigation-motion` |
 | Deterministic simulation engine | `deterministic-simulation` |
 | Technical research & official docs | `source-driven-development`, `context7-mcp` |

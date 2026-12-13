@@ -1,6 +1,6 @@
 # Research Brief — Neuvi Investigation Agent, QA-01 Baseline & Industry Video Intelligence Architectures
 
-- **Project:** Neuvi Investigation Studio (`/home/helbawi/projects/neuvi-investigation-studio/`)
+- **Project:** Neuvi Investigation Agent (`/home/helbawi/projects/neuvi-investigation-studio/`)
 - **Read-Only Reference Repository:** `/home/helbawi/projects/neuvi-platform/` (inspected strictly read-only; zero files, services, credentials, or assets modified)
 - **Date:** 2026-12-13
 - **Purpose:** Ground the engineering simulator design in Neuvi's actual M3/M3D/QA-01 codebase and reports, benchmark against SAI Group and leading enterprise video intelligence architectures, and draw an unambiguous boundary between **Current Implemented Architecture** and **Proposed Advanced Capabilities**.
@@ -16,7 +16,7 @@ Benchmarking against **SAI Group (*Store-wide Active Intelligence*)**, **NVIDIA 
 1. **Where Neuvi's Current Architecture Leads:** Operational safety, fail-closed tenant/product isolation, zero-mutation advisory boundaries, cryptographic SHA-256 citation verification, zero-retry billable call fencing, and Armed Robbery critical-path independence.
 2. **Where Proposed Advanced Capabilities Close the Industry Gap:** Active on-demand evidence retrieval (NVR/ring-buffer/multi-camera), cross-camera episode stitching, POS/transaction correlation, non-biometric behavioral Incident Memory (`pgvector`), deterministic `case_trace` explainability, local VLM serving, bounded per-store calibration (L1–L8 self-learning ladder), and a dedicated Administration Center investigation console.
 
-Neuvi Investigation Studio will make **both** layers explorable in a single deterministic engineering simulator — always labeling **Current (M3/QA-01)** vs. **Proposed (V2+)** unmistakably.
+Neuvi Investigation Agent will make **both** layers explorable in a single deterministic engineering simulator — always labeling **Current (M3/QA-01)** vs. **Proposed (V2+)** unmistakably.
 
 ---
 
@@ -137,7 +137,7 @@ Protected Dual Detection Lanes
 - **Human-only authority:** `POST /alerts/{alert_id}/review` requires human identity (`Role.REVIEWER`), store/product match, and blocks confirming marked test footage (`HTTP 403`). `case_authority.py:record_human_review` atomically locks `Incident`, maps `confirmed`/`false_positive`/`dismissed`/`needs_review`, and writes immutable `Review` + `AuditLog(action="case_human_review")` rows in one transaction.
 - **Manager-only police dispatch (`robbery/response.py:264-285`):** `POST /robbery/cases/{alert_id}/police-request` is a **separate manager transaction and record** from `record_human_review`; requires `Role.MANAGER`, `confirm=True`, and a `>= 5`-char reason.
 - **Human preemption & delayed enforcement (`worker.py:202-227, 425-434`):** Human review immediately changes Case authority (`reviewed_at != None`, `case_status != "investigating"`). It does **not** abort an already-running HTTP request mid-wire: the in-flight HTTP call finishes (occupying the worker slot until completion or timeout), and `worker.load_locked()` / `complete_in_transaction` then rejects publication at the next fenced DB transaction (`unavailable / case_or_authority_changed`), withholding late AI findings. Similarly, global `disabled` (`admin_routes.py:166-176`) records a control change that resolves queued runs when processed while withholding findings from already-authorized in-flight calls.
-- **Observed implementation caveats (read-only notes for Studio fidelity):**
+- **Observed implementation caveats (read-only notes for simulation fidelity):**
   - `Review` rows do not yet store an FK to `InvestigationRun`/`revision` (no independent "rate/dispute finding" action yet).
   - `InvestigationsScreen.tsx` / `Investigations.tsx` listen for SSE reason `"review_recorded"` while backend emits `"review_updated"` (minor UI sync mismatch noted in codebase audit).
 
@@ -189,20 +189,20 @@ NVIDIA's reference architecture for agentic video intelligence establishes an in
 
 ### 3.3 Retail Loss Prevention Peer Comparison
 
-| Platform | Primary Architectural Pattern | False-Positive Mitigation | Human-in-the-Loop (HITL) Model | Relevance to Neuvi Investigation Studio |
+| Platform | Primary Architectural Pattern | False-Positive Mitigation | Human-in-the-Loop (HITL) Model | Relevance to Neuvi Investigation Agent |
 | :--- | :--- | :--- | :--- | :--- |
 | **SAI Group** | Temporal VLMs (*SAI One*) over existing CCTV; hybrid CPU/GPU edge/cloud; multi-camera stitching | Sequence-level aisle-to-checkout contextual reasoning | Digital dossiers + LP / law-enforcement hand-off | Inspires Proposed multi-camera trajectory stitching & aisle-to-checkout evidence retrieval |
 | **NVIDIA VSS** | DeepStream RT-CV + Vector Embeddings + VIOS + Kafka + Agentic LLM/VLM NIMs via REST/MCP | VLM alert verification + self-critique loop + track-ID grounding | Operator natural-language search, verified alert summaries | Inspires Proposed bounded collector tool calls, hybrid-RAG clip search & deterministic grounding |
 | **Veesion** | Plug-and-play gesture-based behavioral CV over existing CCTV | Gesture-specific tuning + short-clip mobile triage | Binary mobile confirm/dismiss + active learning feedback | Highlights why pure gesture alerts suffer alarm fatigue without semantic context |
 | **Solink** | Point-of-Sale (POS) transaction stream fused with multi-camera video | Exception-based reporting (voids, no-scans, refunds correlated to video) | Exception queue audit & case export | Inspires Proposed POS/event fusion as a high-precision non-visual evidence signal |
 | **Verkada / Scylla** | Edge person/object/weapon CV + centralized cloud console / multi-threat networks | Edge pre-filtering + confidence thresholding + video verification | Centralized cloud review & access/alarm integration | Validates dedicated high-priority weapon lane (Sentinel V4) separate from shrink analytics |
-| **Neuvi (Current M3/QA-01)** | Dual protected CV lanes (June 24 FPS + Sentinel V4 12 FPS) + decoupled single-slot advisory PG InvestigationWorker | Bounded SHA-256 clean JPEGs -> structured VLM (`benign_supported` shadow-only) + strict output guardrails | Human-only final decisions (`Review` + `AuditLog`), mid-flight preemption, manager-only police dispatch | Canonical **Current Baseline** simulated in Studio with exact timing, schemas, and fault trees |
+| **Neuvi (Current M3/QA-01)** | Dual protected CV lanes (June 24 FPS + Sentinel V4 12 FPS) + decoupled single-slot advisory PG InvestigationWorker | Bounded SHA-256 clean JPEGs -> structured VLM (`benign_supported` shadow-only) + strict output guardrails | Human-only final decisions (`Review` + `AuditLog`), mid-flight preemption, manager-only police dispatch | Canonical **Current Baseline** shown in the simulation with exact timing, schemas, and fault trees |
 
 ---
 
 ## 4. Current Implemented vs. Proposed Advanced Capabilities Matrix
 
-This matrix is the **canonical truth table** enforced across Neuvi Investigation Studio's architecture, UI badges (`CURRENT · M3/QA-01` vs. `PROPOSED · V2+`), and interactive scenarios.
+This matrix is the **canonical truth table** enforced across Neuvi Investigation Agent's architecture, UI badges (`CURRENT · M3/QA-01` vs. `PROPOSED · V2+`), and interactive scenarios.
 
 | # | Operational Mechanism | Current Implemented Architecture (M3 / M3D / QA-01 Verified) | Proposed Advanced Capabilities (V2+ / Roadmap — Explicitly Badged) |
 | :--- | :--- | :--- | :--- |
@@ -217,7 +217,7 @@ This matrix is the **canonical truth table** enforced across Neuvi Investigation
 
 ---
 
-## 5. Design Implications for Neuvi Investigation Studio
+## 5. Design Implications for Neuvi Investigation Agent
 
 1. **Honest Dual-Mode Simulation:** Every node, edge, trace panel, and scenario selector must expose a clear mode switch (**Baseline: Current M3/QA-01** vs. **Proposed: V2+ Capabilities**) with unmistakable badges so stakeholders never mistake proposed capabilities (such as active NVR pull, multi-camera stitching, POS fusion, or Incident Memory) for what is already deployed in production.
 2. **Faithful Engineering Parameters:** Default latencies, budgets, and thresholds in Baseline mode must mirror QA-01 measured values (`~2 ms` ingest, `~100 ms` Case admission → SSE, `5,000 ms` Shoplifting post-context window, `10s`/`16s` deadlines, `750 ms` media prep, `6,053 ms` SL / `4,358 ms` AR semantic calls, `279 ms` offline coverage, `60s` circuit breaker, `12/day` OpenRouter cap) so engineers can reason about real bottlenecks and failure races.

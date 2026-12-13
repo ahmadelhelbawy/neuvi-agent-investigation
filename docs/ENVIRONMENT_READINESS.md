@@ -1,4 +1,4 @@
-# Environment Readiness Report — Neuvi Investigation Studio
+# Environment Readiness Report — Neuvi Investigation Agent
 
 - **Prepared:** 2026-12-13 (local time, WSL2 Ubuntu)
 - **Project Workspace:** `/home/helbawi/projects/neuvi-investigation-studio/` (standalone Git repo, branch `main`)
@@ -51,7 +51,7 @@ All essential prerequisites are installed natively in WSL Linux; no working tool
 
 ## 3. Available Skills (`.agents/skills/`)
 
-**19 curated skills** are installed in the shared project directory `.agents/skills/` covering every required domain. Compatible existing skills were reviewed and reused from verified local sources (zero unverified third-party packages installed), and 8 missing domain-specific skills were authored specifically for Neuvi Investigation Studio.
+**19 curated skills** are installed in the shared project directory `.agents/skills/` covering every required domain. Compatible existing skills were reviewed and reused from verified local sources (zero unverified third-party packages installed), and 8 missing domain-specific skills were authored specifically for Neuvi Investigation Agent.
 
 | Domain | Skill Name | Source / Provenance | Path |
 | :--- | :--- | :--- | :--- |
@@ -88,8 +88,8 @@ Configured across three project-scoped config files for full multi-harness compa
 
 | MCP Server | Official Source & Verified Version | Transport | Project Configuration | Live Tool Call Result |
 | :--- | :--- | :--- | :--- | :--- |
-| **Playwright MCP** (`playwright`) | `@playwright/mcp@latest` (`0.0.87`, Playwright `1.66.0-alpha-2026-12-10`) | `stdio` | `npx -y @playwright/mcp@latest --headless --isolated --executable-path /usr/bin/google-chrome --viewport-size 1440x900` (`TMPDIR=/tmp`) | **PASS** — 25 tools listed; `browser_navigate` + `browser_snapshot` loaded local `127.0.0.1` page and read `"Neuvi Investigation Studio"` & `"WSL Chromium Readiness OK"`. |
-| **Chrome DevTools MCP** (`devtools` / `chrome-devtools`) | `chrome-devtools-mcp@latest` (`1.16.0`) | `stdio` | `npx -y chrome-devtools-mcp@latest --headless --isolated --executablePath /usr/bin/google-chrome --viewport 1440x900` (`CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1`, `TMPDIR=/tmp`) | **PASS** — 37 tools listed; `new_page` (`pageId: 2`) + `take_snapshot` + `evaluate_script` verified title `"Neuvi Investigation Studio Readiness Check"` at `1440x900`. |
+| **Playwright MCP** (`playwright`) | `@playwright/mcp@latest` (`0.0.87`, Playwright `1.66.0-alpha-2026-12-10`) | `stdio` | `npx -y @playwright/mcp@latest --headless --isolated --executable-path /usr/bin/google-chrome --viewport-size 1440x900` (`TMPDIR=/tmp`) | **PASS** — 25 tools listed; `browser_navigate` + `browser_snapshot` loaded local `127.0.0.1` page and read `"Neuvi Investigation Agent"` & `"WSL Chromium Readiness OK"`. |
+| **Chrome DevTools MCP** (`devtools` / `chrome-devtools`) | `chrome-devtools-mcp@latest` (`1.16.0`) | `stdio` | `npx -y chrome-devtools-mcp@latest --headless --isolated --executablePath /usr/bin/google-chrome --viewport 1440x900` (`CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1`, `TMPDIR=/tmp`) | **PASS** — 37 tools listed; `new_page` (`pageId: 2`) + `take_snapshot` + `evaluate_script` verified title `"Neuvi Investigation Agent Readiness Check"` at `1440x900`. |
 | **Context7** (`context7`) | `https://mcp.context7.com/mcp` (`Context7 4.9.9`) | Streamable HTTP (`2025-03-26`) | Remote URL (no paid key required; free tier verified live) | **PASS** — 2 tools listed (`resolve-library-id`, `query-docs`); resolved `@xyflow/react` and fetched `3,473` chars of documentation. |
 
 **Rationale for omitting extra MCP servers:** File/Git tools are built natively into Antigravity, Codex, and T3 Code. Third-party cloud/OAuth connectors (Figma, Vercel, Sentry, GitHub MCP) are intentionally excluded at this stage to keep the environment local-first, credential-free, and fast.

@@ -3,11 +3,11 @@ name: multi-agent-orchestration
 description: >-
   Defines the 4-role multi-agent workflow, T3 Code delegation rules, concurrency cap
   (max 2 active subagents), isolated worktree discipline, and independent review gates
-  for Neuvi Investigation Studio. Use when coordinating research, parallel frontend
+  for Neuvi Investigation Agent. Use when coordinating research, parallel frontend
   implementation, or independent adversarial code review.
 ---
 
-# Multi-Agent Orchestration — Neuvi Investigation Studio
+# Multi-Agent Orchestration — Neuvi Investigation Agent
 
 Follow `.agents/multi-agent-workflow.json` and [`docs/MULTI_AGENT_WORKFLOW.md`](../../../docs/MULTI_AGENT_WORKFLOW.md) whenever orchestrating multiple agents in T3 Code.
 

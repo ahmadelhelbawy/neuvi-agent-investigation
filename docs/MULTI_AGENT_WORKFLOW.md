@@ -1,6 +1,6 @@
-# Multi-Agent Workflow — Neuvi Investigation Studio
+# Multi-Agent Workflow — Neuvi Investigation Agent
 
-This document defines the operational multi-agent workflow for **Neuvi Investigation Studio** using T3 Code's native orchestration (`orchestrator_capabilities`, `delegate_task`, `task_cancel`) and Antigravity's native subagents (`invoke_subagent`).
+This document defines the operational multi-agent workflow for **Neuvi Investigation Agent** using T3 Code's native orchestration (`orchestrator_capabilities`, `delegate_task`, `task_cancel`) and Antigravity's native subagents (`invoke_subagent`).
 
 ## 1. Audited T3 Orchestration Capabilities
 

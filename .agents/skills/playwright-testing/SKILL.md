@@ -3,11 +3,11 @@ name: playwright-testing
 description: >-
   Guides Playwright end-to-end testing, deterministic fixture verification, visual
   regression, accessibility assertions, and Playwright MCP headless Chromium workflows
-  in WSL Ubuntu for Neuvi Investigation Studio. Use when writing, debugging, or
+  in WSL Ubuntu for Neuvi Investigation Agent. Use when writing, debugging, or
   running browser tests or interactive Playwright MCP checks.
 ---
 
-# Playwright Testing — Neuvi Investigation Studio
+# Playwright Testing — Neuvi Investigation Agent
 
 Use this skill for Playwright E2E test authoring, headless WSL Chromium debugging, visual regression checks, and Playwright MCP verification.
 

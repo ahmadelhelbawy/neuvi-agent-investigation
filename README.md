@@ -1,75 +1,88 @@
-# Neuvi Investigation Studio
+# Neuvi Investigation Agent
 
-Standalone workspace for **Neuvi Investigation Studio**, an interactive, presentation-grade simulation of Neuvi's Investigation Agent built with strict separation from the production Neuvi platform repository.
+An interactive simulation that shows how Neuvi's Investigation Agent works: it takes an alert from a detection model, gathers the evidence around it, works out what happened, and tells the store team what it found.
 
-> **Two Modes in One SPA:**
-> - **Demo View (Default):** Executive & operator presentation flow — 5–7 large visual stages, bespoke dual-tone emblems, visual evidence scenes, continuous calm living animation (no short video scrubber), 5 real-world scenarios (Suspicious Behavior, False Positive Filtered, Insufficient Evidence / Human Review, Serious Threat Immediate Bypass, Agent Unavailable Fail-Open), optional Proposed V2+ roadmap toggle, and Fullscreen Presentation (`P`).
-> - **Technical View (Optional):** Deep engineering architecture view powered by `@xyflow/react` — 4 swimlanes, 6 deterministic technical scenarios + edge-case variants, interactive step scrubber, and evidence/audit inspector.
+It is built for presenting to founders, engineers, partners and investors. One click starts it; it then plays five situations in a loop until you pause or stop it.
 
-## Quick Start (Loopback Only)
+![The agent investigating an alert](docs/screenshots/02-agent-investigating.png)
+
+## Run it
 
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:5173
-npm run test         # Vitest unit & WCAG AA contrast tests
-npm run build        # Production build (dist/)
-npm run test:e2e     # Playwright headless WSL Chromium E2E (reduced + full motion)
 ```
 
-## Workspace Boundaries
+```bash
+npm run dev
+```
 
-| Path | Access | Purpose |
-| :--- | :--- | :--- |
-| `/home/helbawi/projects/neuvi-investigation-studio/` | Read / Write | Standalone project workspace, Git repository (`main`), skills, MCP configuration, multi-agent workflow, and documentation. |
-| `/home/helbawi/projects/neuvi-platform/` | **Read-Only** | Reference repository for Neuvi product principles, domain language, and existing conventions. Never modify files, Docker services, credentials, model assets, or databases there. |
+Open http://127.0.0.1:5173 and press **Start the simulation**.
 
-## Environment Requirements (Native WSL Ubuntu)
+| Key | Does |
+| :-- | :-- |
+| Space | Pause or resume |
+| → | Jump to the next moment |
+| N | Jump to the next situation |
+| F | Full screen |
 
-All tooling runs natively inside WSL2 Ubuntu (`Ubuntu 24.04.4 LTS`) using Linux executables (`/home/helbawi/.local/bin`, `/usr/bin`) rather than Windows `/mnt/c` binaries:
+## What it shows
 
-- **Runtime & Package Managers:** Node.js `v22.23.1`, npm `10.9.8`, pnpm `11.20.0`, Bun `1.3.14`
-- **Version Control & CLI:** Git `2.43.0`, GitHub CLI `2.45.0`, Python `3.12.3`, uv `0.12.21`
-- **Browser Tooling:** Google Chrome (`/usr/bin/google-chrome`, Linux x64) and Playwright Chromium (`~/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome`)
-- **Agent Harnesses:** T3 Code (`t3` native WSL Linux x64), Antigravity (`antigravity` ACP Linux x64 + `agy`), Codex CLI (`codex`)
+The stage reads left to right: store cameras and the two detection models, the Investigation Agent in the middle, and the store team's Neuvi inbox on the right. A line runs underneath the agent, straight from the detection models to the inbox. That line is the point: alerts never wait for the agent.
 
-See [`docs/ENVIRONMENT_READINESS.md`](./docs/ENVIRONMENT_READINESS.md) for the complete audited inventory, versions, and verification results.
+| Situation | What the agent does | What the team gets |
+| :-- | :-- | :-- |
+| A shopper hides an item | Gathers before, during and after; three moments agree | Findings that support the alert, with the frames |
+| A false alarm | First look is not enough, so it asks for the moment after and looks again | "This looks like normal shopping" next to the alert |
+| An armed threat | Nothing, until the alarm and emergency response are already out | Evidence attached to an alarm that is already ringing |
+| Too unclear to call | Asks once for more, still cannot see, stops | "Not enough to tell", marked for a person |
+| The agent cannot help | Runs out of time, allowance, or is offline (rotates each loop) | The alert, delivered as normal, without findings |
 
-## Workspace Structure
+Everything on screen is synthetic: drawn scenes, invented incidents, no real footage or people.
+
+## Built today versus proposed
+
+The simulation follows what the agent does in Neuvi today, as documented in [`docs/RESEARCH.md`](docs/RESEARCH.md):
+
+- Alert delivery is independent of investigation.
+- Findings are advice. People make the final call.
+- Automatic false-positive filtering is not enabled in production. The agent only logs what it would have filtered.
+- Armed Robbery alarms are never blocked or delayed by the agent.
+- The agent may ask for more evidence once per incident.
+
+Three situations end with a proposed next step (a low-priority lane, an urgent call agent, asking a second camera). Each is drawn with a dashed outline and labelled **Proposed**. The in-app page "What's built and what's next" lists every capability with its current state and the proposal; [`docs/FUTURE_CAPABILITIES.md`](docs/FUTURE_CAPABILITIES.md) adds the research and sources behind it.
+
+## Checks
+
+```bash
+npm run test
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm run test:e2e
+```
+
+`test` checks the stories themselves (for example, that every alert is delivered before the agent starts, and that every proposed step is labelled). `test:e2e` drives the built app in Chromium with and without reduced motion.
+
+## Where things are
 
 ```text
-neuvi-investigation-studio/
-├── AGENTS.md                         # Canonical agent rules, boundaries, skill routing, and workflow contract
-├── CLAUDE.md                         # Pointer to AGENTS.md for Claude Code compatibility
-├── README.md                         # Workspace overview and navigation
-├── .gitignore                        # Git ignore rules for future app, test, and secret files
-├── .mcp.json                         # Project-scoped MCP config (Playwright, Chrome DevTools, Context7)
-├── .codex/
-│   └── config.toml                   # Project-scoped Codex CLI MCP & workspace config
-├── .agents/
-│   ├── skills/                       # 19 curated project skills (shared discovery directory)
-│   ├── plugins/
-│   │   └── studio/                   # Project-scoped Antigravity MCP plugin (Playwright, Chrome DevTools, Context7)
-│   ├── agents/                       # Role contracts: Lead, Research, Frontend, Independent Reviewer
-│   └── multi-agent-workflow.json     # Machine-readable multi-agent policy (max concurrency = 2, worktrees)
-├── src/
-│   ├── demo/                         # Default executive Demo View (5 scenarios, living animation, custom SVG scenes)
-│   ├── components/                   # Optional Technical View (@xyflow/react 4-swimlane graph & inspector)
-│   ├── engine/                       # Deterministic technical scenarios & timeline resolver
-│   └── styles/                       # Dark & Editorial Light WCAG AA tokens + reduced-motion CSS
-├── tests/                            # Playwright headless E2E suite (Demo + Technical views)
-└── docs/
-    ├── screenshots/                  # Verified presentation screenshots (Dark, Light, Fullscreen, Technical)
-    ├── RESEARCH.md                   # Platform & enterprise investigation architecture research
-    ├── ARCHITECTURE.md               # Studio architectural specification
-    ├── IMPLEMENTATION_PLAN.md        # Phased delivery blueprint
-    ├── ENVIRONMENT_READINESS.md      # Full environment audit, verification results, and blockers
-    ├── MCP_SETUP.md                  # Official MCP configuration and verification reference
-    └── MULTI_AGENT_WORKFLOW.md       # Multi-agent orchestration guide for T3 Code
+src/
+├── story/          The five situations as data, and the director that plays them
+├── stage/          The simulation: camera scenes, agent, inbox, wiring
+├── capabilities/   The "built and next" reference page
+└── styles/         Design tokens and layout
+tests/              Browser tests
+docs/
+├── ARCHITECTURE.md         How the simulation is put together, and how to add a situation
+├── FUTURE_CAPABILITIES.md  Proposed capabilities, with research and sources
+├── RESEARCH.md             What the agent does in the Neuvi platform today
+└── screenshots/
 ```
 
-## Key Documents
+To review one moment, open `/?story=2&beat=8` (paused on that moment; add `&play=1` to continue from there).
 
-- [`AGENTS.md`](./AGENTS.md) — Rules, safety guardrails, skill routing, and multi-agent operating contract.
-- [`docs/ENVIRONMENT_READINESS.md`](./docs/ENVIRONMENT_READINESS.md) — Verified tool versions, skills inventory, live MCP checks, provider capabilities, and blockers.
-- [`docs/MCP_SETUP.md`](./docs/MCP_SETUP.md) — Project-scoped setup for Playwright MCP, Chrome DevTools MCP, and Context7.
-- [`docs/MULTI_AGENT_WORKFLOW.md`](./docs/MULTI_AGENT_WORKFLOW.md) — Four-role workflow, concurrency cap (2), and isolated worktree guidelines.
+Agent tooling for this repository (rules, skills, MCP setup) is described in [`AGENTS.md`](AGENTS.md).

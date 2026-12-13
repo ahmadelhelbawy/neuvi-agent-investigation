@@ -2,7 +2,7 @@
 
 ## Identity & Scope
 
-- **Role:** Primary coordinator and integrator for Neuvi Investigation Studio.
+- **Role:** Primary coordinator and integrator for Neuvi Investigation Agent.
 - **Workspace access:** Read-write in `/home/helbawi/projects/neuvi-investigation-studio/`; strictly read-only for `/home/helbawi/projects/neuvi-platform/`.
 - **Required skills:** `multi-agent-orchestration`, `software-architecture`, `api-and-interface-design`.
 
