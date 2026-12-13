@@ -19,6 +19,11 @@
   animation-play-state: paused !important;
 }
 
+/* A detection box that has just appeared must stay visible when paused. */
+.stage[data-status="paused"] .detection-box {
+  animation-play-state: running !important;
+}
+
 .stage::after {
   content: "";
   position: absolute;
@@ -1265,4 +1270,54 @@
 .start:hover {
   transform: translateY(-2px);
   box-shadow: 0 0 100px rgba(142, 162, 255, 0.6);
+}
+
+/* ---------- Reduced motion: keep moving parts in a sensible resting place ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .walker,
+  .walker--reverse {
+    animation: none;
+    transform: translateX(110px);
+  }
+
+  .frame__scan {
+    display: none;
+  }
+}
+
+/* ---------- Tall, narrow screens ---------- */
+
+.rotate-hint {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .rotate-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 24px 30px;
+    background: var(--night-raised);
+    border-top: 1.5px solid var(--night-line);
+    font-size: 16px;
+    color: var(--on-night-soft);
+  }
+
+  .rotate-hint strong {
+    font-family: var(--display);
+    font-size: 21px;
+    color: var(--on-night);
+  }
+
+  .rotate-hint a {
+    color: var(--signal-bright);
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
 }

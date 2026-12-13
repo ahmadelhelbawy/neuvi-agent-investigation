@@ -13,11 +13,14 @@ interface Props {
 
 /** The store team's Neuvi inbox, on a phone. Where the agent's work lands. */
 export function Inbox({ scenario, state, storyIndex }: Props) {
-  const history = scenarios.slice(0, storyIndex).reverse();
   const working = state.agent !== "standby" && state.agent !== "down" && state.finding !== "delivered";
   const delivered = state.finding === "delivered";
   const urgent = scenario.verdict === "urgent";
   const thumbPose = scenario.frames[1]?.pose ?? "conceal";
+  // Only as many earlier alerts as fit under the live one, so none is cut off.
+  const showingProposal = state.proposed && Boolean(scenario.proposal);
+  const room = !state.alert ? 4 : showingProposal ? (urgent ? 0 : 1) : delivered ? (urgent ? 2 : 3) : 4;
+  const history = scenarios.slice(0, storyIndex).reverse().slice(0, room);
 
   return (
     <section className="phone" aria-label="Neuvi inbox">
@@ -105,7 +108,7 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                     </div>
                   </Reveal>
 
-                  <Reveal show={state.proposed && Boolean(scenario.proposal)}>
+                  <Reveal show={showingProposal}>
                     <div className="proposal">
                       <span className="proposed-tag">Proposed</span>
                       <strong>

@@ -158,6 +158,11 @@ export function Stage({ director, onOpenCapabilities }: Props) {
           ) : null}
         </AnimatePresence>
       </div>
+      <aside className="rotate-hint">
+        <strong>Turn your phone sideways</strong>
+        The simulation is built for a wide screen. The reference page reads well either way:
+        <a href="#capabilities">What&rsquo;s built and what&rsquo;s next</a>
+      </aside>
     </main>
   );
 }
