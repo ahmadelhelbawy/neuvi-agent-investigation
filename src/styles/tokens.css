@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --surface-canvas: #060b16;
+  --surface-panel: #0c1426;
+  --surface-elevated: #121e38;
+  --surface-subtle: #0a1020;
+  --surface-lane: rgba(16, 28, 52, 0.44);
+  --border-subtle: #1e2f4f;
+  --border-strong: #2d446e;
+  --text-primary: #edf2f9;
+  --text-secondary: #a3b4cf;
+  --text-muted: #7e93b4;
+
+  --status-verified: #34d399;
+  --status-verified-bg: rgba(52, 211, 153, 0.14);
+  --status-info: #38bdf8;
+  --status-info-bg: rgba(56, 189, 248, 0.14);
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(251, 191, 36, 0.15);
+  --status-critical: #f87171;
+  --status-critical-bg: rgba(248, 113, 113, 0.15);
+  --status-neutral: #94a3b8;
+  --status-neutral-bg: rgba(148, 163, 184, 0.14);
+
+  --lane-shoplifting: #818cf8;
+  --lane-shoplifting-bg: rgba(129, 140, 248, 0.16);
+  --lane-armed-robbery: #fb7185;
+  --lane-armed-robbery-bg: rgba(251, 113, 133, 0.16);
+
+  --maturity-proposed: #c084fc;
+  --maturity-proposed-bg: rgba(192, 132, 252, 0.14);
+
+  --edge-idle: #2a3d60;
+  --dot-grid: #17233b;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="light"] {
+  --surface-canvas: #edf1f7;
+  --surface-panel: #ffffff;
+  --surface-elevated: #f8fafc;
+  --surface-subtle: #e4eaf3;
+  --surface-lane: rgba(255, 255, 255, 0.72);
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --status-verified: #047857;
+  --status-verified-bg: rgba(4, 120, 87, 0.11);
+  --status-info: #0369a1;
+  --status-info-bg: rgba(3, 105, 161, 0.11);
+  --status-warning: #92400e;
+  --status-warning-bg: rgba(146, 64, 14, 0.11);
+  --status-critical: #b91c1c;
+  --status-critical-bg: rgba(185, 28, 28, 0.11);
+  --status-neutral: #475569;
+  --status-neutral-bg: rgba(71, 85, 105, 0.11);
+
+  --lane-shoplifting: #4338ca;
+  --lane-shoplifting-bg: rgba(67, 56, 202, 0.11);
+  --lane-armed-robbery: #be123c;
+  --lane-armed-robbery-bg: rgba(190, 18, 60, 0.11);
+
+  --maturity-proposed: #6d28d9;
+  --maturity-proposed-bg: rgba(109, 40, 217, 0.11);
+
+  --edge-idle: #94a3b8;
+  --dot-grid: #cbd5e1;
+  --shadow-card: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tabular {
+  font-family: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--status-info);
+  outline-offset: 2px;
+}
+
+/* Subtle diagonal hatch for Proposed V2+ nodes (never low-contrast ghosting) */
+.proposed-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    var(--maturity-proposed-bg) 8px,
+    var(--maturity-proposed-bg) 12px
+  );
+}
+
+@keyframes gentle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.node-pulse {
+  animation: gentle-pulse 1.4s ease-in-out infinite;
+}
+
+[data-reduced-motion="true"] .node-pulse {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-pulse {
+    animation: none !important;
+  }
+}
+
+/* React Flow visual harmonization */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__controls {
+  background: var(--surface-panel) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.react-flow__controls-button {
+  background: var(--surface-panel) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--surface-elevated) !important;
+}

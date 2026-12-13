@@ -2,7 +2,17 @@
 
 Standalone development workspace for **Neuvi Investigation Studio**, an evidence-first retail security investigation workbench built with strict separation from the production Neuvi platform repository.
 
-> **Current Phase:** Environment preparation and readiness verification only. Application architecture planning and implementation are separate assignments and intentionally not started here.
+> **Application:** Lightweight, interactive, animated single-page visualization of Neuvi's Investigation Agent architecture — covering evidence collection, semantic reasoning, bounded evidence waiting, alert decisions, false-positive filtering, provider failures, immediate bypass, human review, and clearly badged Proposed V2+ capabilities.
+
+## Quick Start (Loopback Only)
+
+```bash
+npm install
+npm run dev          # http://127.0.0.1:5173
+npm run test         # Vitest unit & WCAG AA contrast tests
+npm run build        # Production build (dist/)
+npm run test:e2e     # Playwright headless WSL Chromium E2E (reduced + full motion)
+```
 
 ## Workspace Boundaries
 
