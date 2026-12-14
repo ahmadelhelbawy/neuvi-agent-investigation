@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import manifest from "../../public/footage/manifest.json";
 import { capabilities } from "../capabilities/capabilities";
-import { initialState, narrationFor, resolveState, visibleFrames } from "./resolve";
+import { clips, counterDay, counterNight, freezer, sweets } from "./footage";
+import { initialState, narrationFor, resolveCue, resolveState, visibleFrames } from "./resolve";
 import { scenarios } from "./scenarios";
+import type { ClipStill } from "./types";
 
 const everyState = (index: number) => {
   const scenario = scenarios[index]!;
@@ -39,13 +42,16 @@ describe("the five situations", () => {
     });
   });
 
-  it("starts the armed robbery response before any investigation", () => {
-    const index = scenarios.findIndex((s) => s.product === "armed-robbery");
-    const states = everyState(index);
-    const responseAt = states.findIndex((s) => s.response);
-    const agentAt = states.findIndex((s) => s.agent !== "standby");
-    expect(responseAt).toBeGreaterThan(-1);
-    expect(responseAt).toBeLessThan(agentAt);
+  it("starts the armed robbery response before the agent does anything", () => {
+    const armed = scenarios.filter((s) => s.product === "armed-robbery");
+    expect(armed.length).toBeGreaterThan(0);
+    for (const scenario of armed) {
+      const states = everyState(scenarios.indexOf(scenario));
+      const responseAt = states.findIndex((s) => s.response);
+      const agentAt = states.findIndex((s) => s.agent !== "standby");
+      expect(responseAt, scenario.id).toBeGreaterThan(-1);
+      expect(responseAt, scenario.id).toBeLessThan(agentAt);
+    }
   });
 
   it("still delivers the alert when the agent is unavailable", () => {
@@ -93,6 +99,180 @@ describe("the five situations", () => {
     for (const scenario of scenarios) {
       const text = [scenario.finding.headline, scenario.finding.summary, ...scenario.frames.map((f) => f.observation)].join(" ");
       expect(text).not.toMatch(banned);
+    }
+  });
+});
+
+type ManifestClip = {
+  file: string;
+  width: number;
+  height: number;
+  fps: number;
+  duration: number;
+  poster: string;
+  stills: Record<string, { file: string; time: number }>;
+  detectorOverlay?: { time: number; overlay: string | null }[];
+};
+const recorded = manifest as Record<string, ManifestClip>;
+const withFootage = scenarios.filter((scenario) => scenario.footage);
+const fileOf = (src: string) => src.split("/").pop();
+
+describe("recorded footage", () => {
+  it("describes the clips exactly as the footage pipeline wrote them", () => {
+    expect(clips.map((clip) => clip.id).sort()).toEqual(Object.keys(recorded).sort());
+    for (const clip of clips) {
+      const written = recorded[clip.id]!;
+      expect(fileOf(clip.src)).toBe(written.file);
+      expect(fileOf(clip.poster)).toBe(written.poster);
+      expect([clip.width, clip.height, clip.fps]).toEqual([written.width, written.height, written.fps]);
+      expect(clip.duration).toBeCloseTo(written.duration, 2);
+      expect(clip.detectorOverlay).toBe(written.detectorOverlay ? "recorded" : "none");
+    }
+  });
+
+  it("places every still at the time its frame was taken from the clip", () => {
+    const sets: Record<string, Record<string, unknown>> = {
+      freezer,
+      sweets,
+      "counter-day": counterDay,
+      "counter-night": counterNight,
+    };
+    for (const [id, set] of Object.entries(sets)) {
+      const stills = Object.entries(set).filter(([, value]) => typeof value === "object" && value !== null && "time" in value) as [string, ClipStill][];
+      expect(stills.length, id).toBeGreaterThan(0);
+      for (const [name, still] of stills) {
+        const written = recorded[id]!.stills[name];
+        expect(written, `${id}/${name}`).toBeDefined();
+        expect(fileOf(still.src)).toBe(written!.file);
+        expect(still.time).toBeCloseTo(written!.time, 3);
+      }
+    }
+  });
+
+  it("uses real frames for all evidence where there is footage, and drawings where there is none", () => {
+    for (const scenario of scenarios) {
+      for (const frame of scenario.frames) {
+        expect(Boolean(frame.still), `${scenario.id}/${frame.label}`).toBe(Boolean(scenario.footage));
+        expect(Boolean(frame.pose), `${scenario.id}/${frame.label}`).toBe(!scenario.footage);
+      }
+      expect(Boolean(scenario.alertStill), scenario.id).toBe(Boolean(scenario.footage));
+    }
+  });
+
+  it("never claims detector output that a clip does not carry", () => {
+    for (const scenario of scenarios) {
+      const overlay = scenario.footage?.detectorOverlay;
+      const expected = !scenario.footage ? "illustrated" : overlay === "recorded" ? "recorded" : "simulated";
+      expect(scenario.detection.source, scenario.id).toBe(expected);
+      if (expected === "simulated") {
+        const detect = scenario.beats.find((beat) => beat.set?.detected)!;
+        expect(detect.say, scenario.id).toMatch(/simulated/i);
+      }
+    }
+  });
+
+  it("raises the detection on the frame where the recorded label changes", () => {
+    const flagged: Record<string, number> = { freezer: freezer.flagged, sweets: sweets.flagged };
+    for (const scenario of withFootage.filter((s) => s.detection.source === "recorded")) {
+      const clip = scenario.footage!;
+      const change = recorded[clip.id]!.detectorOverlay!.find((entry) => entry.overlay === "red")!;
+      const at = flagged[clip.id]!;
+      // The change is recorded at the start of its frame; the cue aims for the middle of it.
+      expect(at - change.time, clip.id).toBeGreaterThanOrEqual(0);
+      expect(at - change.time, clip.id).toBeLessThan(1 / clip.fps);
+      const detectAt = scenario.beats.findIndex((beat) => beat.set?.detected);
+      const detect = scenario.beats[detectAt]!.video!;
+      const before = scenario.beats[detectAt - 1]!.video!;
+      expect(detect).toMatchObject({ kind: "play", from: at });
+      expect(before.kind === "play" && before.to < change.time, clip.id).toBe(true);
+    }
+  });
+
+  it("keeps every cue inside its clip, and gives each played stretch time to finish", () => {
+    for (const scenario of withFootage) {
+      const { duration } = scenario.footage!;
+      for (const beat of scenario.beats) {
+        const cue = beat.video;
+        if (!cue) continue;
+        const times = cue.kind === "hold" ? [cue.at] : cue.kind === "play" ? [cue.from, cue.to] : cue.kind === "tour" ? cue.times : [];
+        for (const time of times) {
+          expect(time, `${scenario.id}/${beat.id}`).toBeGreaterThanOrEqual(0);
+          expect(time, `${scenario.id}/${beat.id}`).toBeLessThanOrEqual(duration);
+        }
+        if (cue.kind === "play") {
+          expect(cue.to).toBeGreaterThan(cue.from);
+          expect(((cue.to - cue.from) / (cue.rate ?? 1)) * 1000, `${scenario.id}/${beat.id}`).toBeLessThanOrEqual(beat.hold);
+        }
+      }
+    }
+  });
+
+  it("pulls evidence from exactly the moments the recording shows", () => {
+    for (const scenario of withFootage) {
+      for (const pass of [1, 2] as const) {
+        const frames = scenario.frames.filter((frame) => frame.pass === pass);
+        if (frames.length === 0) continue;
+        const beat = scenario.beats.find((candidate) => candidate.set?.evidence === pass)!;
+        expect(beat.video, `${scenario.id}/${beat.id}`).toEqual({ kind: "tour", times: frames.map((frame) => frame.still!.time) });
+      }
+    }
+  });
+
+  it("rests the recording on a frame that is on the table while the agent reads", () => {
+    for (const scenario of withFootage) {
+      scenario.beats.forEach((beat, index) => {
+        if (beat.set?.agent !== "understand" && beat.set?.examined === undefined) return;
+        const { cue } = resolveCue(scenario, index);
+        const state = resolveState(scenario, index);
+        const onTable = visibleFrames(scenario, state).map((frame) => frame.still!.time);
+        const at = cue.kind === "hold" ? cue.at : cue.kind === "tour" ? cue.times.at(-1) : undefined;
+        expect(onTable, `${scenario.id}/${beat.id}`).toContain(at);
+      });
+    }
+  });
+
+  it("continues a replay across beats instead of restarting it", () => {
+    for (const scenario of withFootage) {
+      const start = scenario.beats.findIndex((beat) => beat.video?.kind === "replay");
+      if (start < 0) continue;
+      const keys = scenario.beats.slice(start).map((_, offset) => resolveCue(scenario, start + offset));
+      if (keys.every((entry) => entry.cue.kind === "replay")) expect(new Set(keys.map((entry) => entry.key)).size, scenario.id).toBe(1);
+    }
+  });
+});
+
+describe("the agent's questions", () => {
+  it("answers a question only from a frame the agent has read", () => {
+    for (const scenario of scenarios) {
+      for (const check of scenario.checks) {
+        if (check.after === null) {
+          expect(check.open, `${scenario.id}: ${check.ask}`).toBeTruthy();
+          continue;
+        }
+        expect(check.answer.length, `${scenario.id}: ${check.ask}`).toBeGreaterThan(0);
+        expect(check.after).toBeLessThanOrEqual(scenario.frames.length);
+        if (check.frame) {
+          expect(scenario.frames[check.frame - 1], `${scenario.id}: ${check.ask}`).toBeDefined();
+          expect(check.after).toBeGreaterThanOrEqual(check.frame);
+        }
+      }
+    }
+  });
+
+  it("leaves a question open in every situation that asks for more evidence", () => {
+    for (const scenario of scenarios) {
+      const askAt = scenario.beats.findIndex((beat) => beat.set?.agent === "request");
+      if (askAt < 0) continue;
+      const state = resolveState(scenario, askAt);
+      const open = scenario.checks.filter((check) => check.after === null || state.examined < check.after);
+      expect(open.length, scenario.id).toBeGreaterThan(0);
+      expect(scenario.request, scenario.id).toBeTruthy();
+    }
+  });
+
+  it("says it cannot tell when a question stays open to the end", () => {
+    for (const scenario of scenarios) {
+      if (scenario.checks.some((check) => check.after === null)) expect(scenario.verdict, scenario.id).toBe("uncertain");
     }
   });
 });

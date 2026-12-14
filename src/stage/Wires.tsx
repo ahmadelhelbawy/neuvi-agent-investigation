@@ -41,7 +41,7 @@ export function Wires({ scenario, state, playing }: Props) {
       height={STAGE.height}
       aria-hidden="true"
     >
-      <path d="M218 420 V 476" className="wire" />
+      <path d={WIRES.cameras} className="wire" />
       <path d={WIRES.incident} className="wire" />
       <path d={WIRES.findings} className="wire" />
       <path d={WIRES.alert} className="wire wire--alert" data-urgent={urgent && state.alert} />
@@ -54,7 +54,7 @@ export function Wires({ scenario, state, playing }: Props) {
         <Pulse key={`${scenario.id}-findings`} d={WIRES.findings} tone="#8EA2FF" duration={1.4} />
       ) : null}
 
-      <text x={805} y={733} textAnchor="middle" className="wire__caption">
+      <text x={805} y={741} textAnchor="middle" className="wire__caption">
         Alerts go straight to the store team. They never wait for the agent.
       </text>
     </svg>

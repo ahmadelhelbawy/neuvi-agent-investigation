@@ -5,7 +5,7 @@ import { scenarios } from "../story/scenarios";
 import type { Director } from "../story/useDirector";
 import { AgentCore, AgentEmblem } from "./AgentCore";
 import { Inbox } from "./Inbox";
-import { STAGE } from "./layout";
+import { STAGE, isWide } from "./layout";
 import { SceneDefs } from "./Scene";
 import { Store } from "./Store";
 import { Wires } from "./Wires";
@@ -28,8 +28,12 @@ interface Props {
 
 export function Stage({ director, onOpenCapabilities }: Props) {
   const scale = useStageScale();
-  const { status, scenario, state, beat, narration, storyIndex, loop } = director;
+  const { status, scenario, state, beat, narration, storyIndex, loop, video, speed } = director;
   const intro = status === "intro";
+  // A wide clip takes more room for as long as the agent is not on the table.
+  const clip = scenario.footage;
+  const agentClosed = state.agent === "standby" || state.agent === "down";
+  const spotlight = Boolean(clip && isWide(clip.width / clip.height) && agentClosed);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -56,7 +60,7 @@ export function Stage({ director, onOpenCapabilities }: Props) {
       <div
         className="stage"
         data-status={status}
-        data-urgent={scenario.verdict === "urgent" && state.alert && !intro}
+        data-urgent={scenario.product === "armed-robbery" && state.alert && !intro}
         style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
       >
         <header className="masthead">
@@ -87,7 +91,7 @@ export function Stage({ director, onOpenCapabilities }: Props) {
 
         <div className="world" aria-hidden={intro}>
           <Wires scenario={scenario} state={state} playing={status === "playing"} />
-          <Store scenario={scenario} state={state} />
+          <Store scenario={scenario} state={state} video={video} playing={status === "playing"} speed={speed} spotlight={spotlight} />
           <AgentCore scenario={scenario} state={state} loop={loop} />
           <h2 className="zone-label" style={{ left: 1244, top: 96 }}>
             The store team&rsquo;s Neuvi inbox
@@ -122,6 +126,7 @@ export function Stage({ director, onOpenCapabilities }: Props) {
                 <li>
                   <i className="legend__dashed" /> Proposed
                 </li>
+                <li className="legend__note">Recorded clips, faces hidden. Agent findings scripted.</li>
               </ul>
             </>
           ) : null}
@@ -151,7 +156,10 @@ export function Stage({ director, onOpenCapabilities }: Props) {
                     <Play size={22} strokeWidth={2.4} fill="currentColor" />
                     Start the simulation
                   </button>
-                  <span>Runs by itself through five situations until you pause it. Space pauses, F goes full screen.</span>
+                  <span>
+                    Runs by itself through five situations until you pause it. Four use recorded CCTV clips, one is
+                    illustrated. Space pauses, F goes full screen.
+                  </span>
                 </div>
               </div>
             </motion.div>

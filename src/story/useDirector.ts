@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scenarios } from "./scenarios";
-import { narrationFor, resolveState } from "./resolve";
+import { narrationFor, resolveCue, resolveState } from "./resolve";
 
 export type DirectorStatus = "intro" | "playing" | "paused";
 
@@ -102,7 +102,9 @@ export function useDirector({ speed = 1, startAt }: Options = {}) {
       storyIndex: position.story,
       beatIndex: position.beat,
       loop: position.loop,
+      speed,
       state: resolveState(scenario, position.beat),
+      video: resolveCue(scenario, position.beat),
       narration: narrationFor(scenario, beat, position.loop),
       start,
       toggle,
@@ -110,7 +112,7 @@ export function useDirector({ speed = 1, startAt }: Options = {}) {
       nextBeat,
       nextStory,
     };
-  }, [status, position, start, toggle, stop, nextBeat, nextStory]);
+  }, [status, position, speed, start, toggle, stop, nextBeat, nextStory]);
 }
 
 export type Director = ReturnType<typeof useDirector>;

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { BellRing, PhoneCall, Siren } from "lucide-react";
 import { scenarios } from "../story/scenarios";
 import type { Scenario, StageState } from "../story/types";
+import { Evidence } from "./Evidence";
 import { Scene } from "./Scene";
 import { PRODUCT_LABEL, VERDICT_LABEL } from "./tones";
 
@@ -15,15 +16,21 @@ interface Props {
 export function Inbox({ scenario, state, storyIndex }: Props) {
   const working = state.agent !== "standby" && state.agent !== "down" && state.finding !== "delivered";
   const delivered = state.finding === "delivered";
-  const urgent = scenario.verdict === "urgent";
+  // Armed Robbery is always the urgent path, whether or not the agent can help afterwards.
+  const urgent = scenario.product === "armed-robbery";
   const thumbPose = scenario.frames[1]?.pose ?? "conceal";
+  const clip = scenario.footage;
   // Only as many earlier alerts as fit under the live one, so none is cut off.
   const showingProposal = state.proposed && Boolean(scenario.proposal);
-  const room = !state.alert ? 4 : showingProposal ? (urgent ? 0 : 1) : delivered ? (urgent ? 2 : 3) : 4;
+  const bare = scenario.frames.length === 0;
+  const room = !state.alert ? 4 : showingProposal ? (urgent ? 0 : 1) : delivered ? (urgent ? (bare ? 1 : 2) : 3) : urgent ? 3 : 4;
   const history = scenarios.slice(0, storyIndex).reverse().slice(0, room);
 
   return (
     <section className="phone" aria-label="Neuvi inbox">
+      {/* The phone lights up as each delivery lands: once for the alert, once for the findings. */}
+      {state.alert ? <span key={`${scenario.id}-ping`} className="phone__ping" data-urgent={urgent} aria-hidden="true" /> : null}
+      {delivered && scenario.frames.length > 0 ? <span key={`${scenario.id}-ping-2`} className="phone__ping phone__ping--agent" aria-hidden="true" /> : null}
       <div className="phone__screen">
         <header className="phone__head">
           <div>
@@ -58,15 +65,21 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                   <p className="alert__place">
                     {scenario.place}, {scenario.camera.toLowerCase()}
                   </p>
-                  <Reveal show={!delivered || scenario.frames.length === 0}>
-                    <div className="alert__thumb">
-                      <Scene
-                        kind={scenario.scene}
-                        pose={thumbPose}
-                        still
-                        detection={{ label: scenario.detectionLabel, product: scenario.product }}
-                      />
-                    </div>
+                  <Reveal show={!delivered || bare}>
+                    {clip && scenario.alertStill ? (
+                      <div className="alert__thumb alert__thumb--recorded" style={{ aspectRatio: `${clip.width} / ${clip.height}` }}>
+                        <img src={scenario.alertStill.src} alt="" draggable={false} />
+                      </div>
+                    ) : (
+                      <div className="alert__thumb">
+                        <Scene
+                          kind={scenario.scene}
+                          pose={thumbPose}
+                          still
+                          detection={{ label: scenario.detectionLabel, product: scenario.product }}
+                        />
+                      </div>
+                    )}
                   </Reveal>
 
                   <Reveal show={urgent && state.response}>
@@ -91,16 +104,16 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                     </p>
                   </Reveal>
 
-                  <Reveal show={delivered}>
+                  <Reveal show={delivered} delay={scenario.frames.length > 0 ? 1 : 0}>
                     <div className="alert__finding">
                       <span className="alert__from">{scenario.verdict === "unavailable" ? "Investigation Agent" : "From the Investigation Agent"}</span>
                       <strong>{scenario.finding.headline}</strong>
                       <p>{scenario.finding.summary}</p>
                       {scenario.frames.length > 0 ? (
-                        <div className="alert__frames">
+                        <div className="alert__frames" data-source={clip ? "recorded" : "illustrated"} data-wide={clip ? clip.width > clip.height * 1.4 : undefined}>
                           {scenario.frames.map((frame) => (
                             <span key={frame.label}>
-                              <Scene kind={scenario.scene} pose={frame.pose} still />
+                              <Evidence scenario={scenario} frame={frame} fit="crop" />
                             </span>
                           ))}
                         </div>
@@ -112,7 +125,7 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                     <div className="proposal">
                       <span className="proposed-tag">Proposed</span>
                       <strong>
-                        {scenario.verdict === "urgent" ? <PhoneCall size={17} strokeWidth={2.2} /> : null}
+                        {urgent ? <PhoneCall size={17} strokeWidth={2.2} /> : null}
                         {scenario.proposal?.label}
                       </strong>
                       <p>{scenario.proposal?.detail}</p>
@@ -148,16 +161,15 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
   );
 }
 
-function Reveal({ show, children }: { show: boolean; children: React.ReactNode }) {
+function Reveal({ show, delay = 0, children }: { show: boolean; delay?: number; children: React.ReactNode }) {
   return (
     <AnimatePresence initial={false}>
       {show ? (
         <motion.div
           style={{ overflow: "hidden" }}
           initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
+          animate={{ opacity: 1, height: "auto", transition: { duration: 0.8, delay, ease: [0.2, 0.8, 0.2, 1] } }}
+          exit={{ opacity: 0, height: 0, transition: { duration: 0.6 } }}
         >
           {children}
         </motion.div>

@@ -92,7 +92,9 @@ export function CapabilitiesPage() {
 
         <footer className="caps__foot">
           <p>
-            Everything in the simulation is synthetic: drawn scenes, invented incidents, no real footage or people.
+            The simulation plays recorded test clips with faces hidden, and one illustrated scene. Detection boxes are
+            shown only where a clip carries them. The agent&rsquo;s findings are scripted from the real frames; no
+            vision model runs here. Store names, times and the inbox are invented.
             Engineering detail and sources are in <code>docs/RESEARCH.md</code> and{" "}
             <code>docs/FUTURE_CAPABILITIES.md</code>.
           </p>

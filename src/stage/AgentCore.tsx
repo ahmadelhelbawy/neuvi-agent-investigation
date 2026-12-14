@@ -2,12 +2,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, CircleSlash, FileSearch, Hourglass, Send } from "lucide-react";
 import type { Scenario, StageState } from "../story/types";
 import { outageFor } from "../story/resolve";
-import { AGENT_CLOSED, AGENT_OPEN, FEED, FRAME_TOP, slotRect } from "./layout";
+import { Evidence } from "./Evidence";
+import { AGENT_CLOSED, AGENT_OPEN, DRAWN_ASPECT, FRAME_TOP, GATHER_STAGGER, pictureRect, slotRect } from "./layout";
+import { PRODUCT_LABEL } from "./tones";
 
 /** Height of the caption above each evidence frame. */
 const CAPTION = 30;
-import { Scene } from "./Scene";
-import { PRODUCT_LABEL } from "./tones";
+/** Seconds an evidence frame spends travelling from the camera to the table. */
+const FLIGHT = 1.3;
 
 const EASE = [0.65, 0, 0.2, 1] as const;
 
@@ -39,10 +41,38 @@ function stepIndex(phase: StageState["agent"]) {
 
 const SUFFICIENCY: Record<StageState["enough"], { answer: string; reason: string } | null> = {
   unknown: null,
-  yes: { answer: "Yes", reason: "The moments agree with each other." },
-  no: { answer: "Not yet", reason: "A key moment is missing or hidden." },
-  limit: { answer: "Still no", reason: "One follow-up used. It stops here, and it does not guess." },
+  yes: { answer: "Yes", reason: "Every question is answered by a frame." },
+  no: { answer: "Not yet", reason: "A question is still open." },
+  limit: { answer: "Still no", reason: "One follow-up used. It stops, and does not guess." },
 };
+
+const aspectOf = (scenario: Scenario) => (scenario.footage ? scenario.footage.width / scenario.footage.height : DRAWN_ASPECT);
+
+/** One line saying what the agent is doing right now. */
+function activity(scenario: Scenario, state: StageState, arrived: number) {
+  if (state.finding === "delivered") return "Findings sent to the inbox";
+  switch (state.agent) {
+    case "gather":
+      return state.evidence === 2 ? "Fetching the extra frame" : `Pulling frames from ${scenario.camera}`;
+    case "understand":
+      return `Reading the frames: ${Math.min(state.examined, arrived)} of ${arrived}`;
+    case "check":
+      if (state.enough === "yes") return "The evidence is sufficient";
+      if (state.enough === "no") return "The evidence is not sufficient";
+      if (state.enough === "limit") return "Follow-up used. Stopping here";
+      return "Weighing the evidence";
+    case "request":
+      return "Asking the recording for more";
+    case "findings":
+      return "Writing up the findings";
+    default:
+      return "";
+  }
+}
+
+/** The agent has judged the evidence at least once. */
+const assessed = (state: StageState) =>
+  state.enough === "no" || state.enough === "limit" || state.agent === "request" || state.evidence === 2;
 
 interface Props {
   scenario: Scenario;
@@ -108,11 +138,23 @@ export function AgentCore({ scenario, state, loop }: Props) {
 function Workspace({ scenario, state }: { scenario: Scenario; state: StageState }) {
   const current = stepIndex(state.agent);
   const trio = scenario.frames.length === 3;
+  // Slots are laid out before their frames arrive, so the table shows what the agent is waiting for.
   const slots = scenario.frames.filter(
-    (frame) => frame.pass <= state.evidence || (frame.pass === 2 && (trio || state.agent === "request")),
+    (frame) => frame.pass === 1 || frame.pass <= state.evidence || trio || state.agent === "request",
   );
+  const arrivedCount = scenario.frames.filter((frame) => frame.pass <= state.evidence).length;
   const sufficiency = SUFFICIENCY[state.enough];
   const written = state.finding !== "none";
+  const delivered = state.finding === "delivered";
+  const aspect = aspectOf(scenario);
+  const doing = activity(scenario, state, arrivedCount);
+  const cited = [
+    ...new Set(
+      scenario.checks
+        .filter((check) => check.after !== null && state.examined >= check.after && check.frame)
+        .map((check) => check.frame as number),
+    ),
+  ].sort();
 
   return (
     <>
@@ -126,6 +168,28 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
         </div>
       </header>
 
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.p
+          key={doing}
+          className="agent__doing"
+          data-done={delivered}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.5 } }}
+          exit={{ opacity: 0, transition: { duration: 0.25 } }}
+        >
+          {delivered ? (
+            <Send size={16} strokeWidth={2.2} />
+          ) : (
+            <span className="dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          {doing}
+        </motion.p>
+      </AnimatePresence>
+
       <ol className="steps">
         {STEPS.map((step, index) => (
           <li
@@ -138,13 +202,15 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
         ))}
       </ol>
 
-      <div className="frames">
+      <div className="frames" data-source={scenario.footage ? "recorded" : "illustrated"}>
         {slots.map((frame, index) => {
-          const rect = slotRect(index, slots.length);
+          const rect = slotRect(index, slots.length, aspect);
           const arrived = frame.pass <= state.evidence;
           const order = scenario.frames.indexOf(frame);
           const described = arrived && order < state.examined;
           const reading = state.agent === "understand" && order === state.examined - 1;
+          const landing = frame.pass === 2 ? 0.3 + FLIGHT : 0.3 + index * GATHER_STAGGER + FLIGHT;
+          const noteDelay = reading ? (frame.pass === 2 ? landing + 0.5 : 0.5) : index * 0.9;
           return (
             <div
               key={frame.label}
@@ -162,22 +228,22 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
                 {arrived ? (
                   <motion.div
                     className="frame__still"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5, delay: frame.pass === 2 ? 1.5 : 1.25 + index * 0.45 }}
+                    initial={{ opacity: 0, scale: 1.06 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.55, delay: landing - 0.2, ease: [0.2, 0.8, 0.2, 1] }}
                   >
-                    <Scene kind={scenario.scene} pose={frame.pose} still />
+                    <Evidence scenario={scenario} frame={frame} />
                     <span className="frame__number">{order + 1}</span>
                   </motion.div>
                 ) : (
                   <div className="frame__waiting">
                     <Hourglass size={26} strokeWidth={1.7} />
-                    <span>{state.agent === "request" ? "Asking the recording" : "Not saved yet"}</span>
+                    <span>{state.agent === "request" ? "Asking the recording" : frame.pass === 2 ? "Not saved yet" : "Waiting for the frame"}</span>
                   </div>
                 )}
                 {reading ? <span className="frame__scan" /> : null}
               </div>
-              <p className="frame__note" data-shown={described} style={{ transitionDelay: `${reading ? 0.5 : index * 0.9}s` }}>
+              <p className="frame__note" data-shown={described} style={{ transitionDelay: `${noteDelay}s` }}>
                 {frame.observation}
               </p>
             </div>
@@ -204,38 +270,44 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
                 <p>{scenario.finding.summary}</p>
                 <p className="finding__limits">{scenario.finding.limits}</p>
               </div>
-              <div className="finding__sent" data-shown={state.finding === "delivered"}>
-                <Send size={18} strokeWidth={2} />
-                Sent to the inbox
-              </div>
+              {cited.length > 0 ? (
+                <p className="finding__cites">
+                  Rests on {cited.length === 1 ? "frame" : "frames"}
+                  {cited.map((number) => (
+                    <span key={number}>{number}</span>
+                  ))}
+                </p>
+              ) : null}
             </motion.div>
           ) : (
             <motion.div
-              key="question"
-              className="question"
-              data-answer={state.agent === "request" ? "asking" : state.enough}
+              key="assess"
+              className="assess"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.6 } }}
               exit={{ opacity: 0, transition: { duration: 0.3 } }}
             >
-              <h3>Is this enough to explain the alert?</h3>
-              <AnimatePresence mode="wait" initial={false}>
-                {state.agent === "request" ? (
-                  <motion.p key="request" className="question__answer" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                    <strong>Asking for more</strong>
-                    <span>One more moment from the store&rsquo;s own recording.</span>
-                  </motion.p>
-                ) : sufficiency ? (
-                  <motion.p key={state.enough} className="question__answer" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-                    <strong>{sufficiency.answer}</strong>
-                    <span>{sufficiency.reason}</span>
-                  </motion.p>
-                ) : (
-                  <motion.p key="pending" className="question__answer question__answer--pending" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    <span>The agent answers this before it reports anything.</span>
-                  </motion.p>
-                )}
-              </AnimatePresence>
+              <Ledger scenario={scenario} state={state} />
+              <div className="question" data-answer={state.agent === "request" ? "asking" : state.enough}>
+                <h3>Enough to explain the alert?</h3>
+                <AnimatePresence mode="wait" initial={false}>
+                  {state.agent === "request" ? (
+                    <motion.p key="request" className="question__answer" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                      <strong>Asking for more</strong>
+                      <span>{scenario.request ?? "One more moment from the store's own recording."}</span>
+                    </motion.p>
+                  ) : sufficiency ? (
+                    <motion.p key={state.enough} className="question__answer" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+                      <strong>{sufficiency.answer}</strong>
+                      <span>{sufficiency.reason}</span>
+                    </motion.p>
+                  ) : (
+                    <motion.p key="pending" className="question__answer question__answer--pending" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                      <span>It answers this before it reports anything.</span>
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -245,27 +317,71 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
 }
 
 /**
+ * The questions the agent has to answer, filled in as it reads the frames.
+ * This is what makes "is it enough?" visible: an answer needs a frame behind
+ * it, and a question no frame can answer stays open.
+ */
+function Ledger({ scenario, state }: { scenario: Scenario; state: StageState }) {
+  const judged = assessed(state);
+  return (
+    <div className="ledger">
+      <h3>What it needs to establish</h3>
+      <ul>
+        {scenario.checks.map((check) => {
+          const answered = check.after !== null && state.examined >= check.after;
+          const status = answered ? "answered" : judged ? "open" : "pending";
+          const frame = check.frame ? scenario.frames[check.frame - 1] : undefined;
+          // An answer that rests on the follow-up frame waits for that frame to land.
+          const delay = answered && frame?.pass === 2 && state.agent === "understand" ? 0.3 + FLIGHT + 0.9 : answered ? 0.9 : 0.2;
+          return (
+            <li key={check.ask} data-status={status}>
+              <span className="ledger__mark">{answered ? <Check size={13} strokeWidth={3.4} /> : status === "open" ? "?" : null}</span>
+              <span className="ledger__ask">{check.ask}</span>
+              {status === "pending" ? null : (
+                <motion.span
+                  key={status}
+                  className="ledger__answer"
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.6, delay, ease: [0.2, 0.8, 0.2, 1] }}
+                >
+                  {answered ? check.answer : (check.open ?? "No frame shows it")}
+                  {answered && check.frame ? <b>{check.frame}</b> : null}
+                </motion.span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/**
  * Evidence travelling between the incident camera and the agent's table.
  * Stills fly in when gathered; a dashed request flies out when the agent asks
  * for more.
  */
 function EvidenceFlight({ scenario, state, count }: { scenario: Scenario; state: StageState; count: number }) {
-  // Positions are relative to the agent panel.
+  const aspect = aspectOf(scenario);
+  // The picture in the incident camera, relative to the frames row of the agent panel.
+  const picture = pictureRect(aspect);
   const feed = {
-    left: FEED.left - AGENT_OPEN.left,
-    top: FEED.top - AGENT_OPEN.top - (FRAME_TOP - CAPTION),
-    width: FEED.width,
-    height: FEED.height,
+    left: picture.left - AGENT_OPEN.left,
+    top: picture.top - AGENT_OPEN.top - (FRAME_TOP - CAPTION),
+    width: picture.width,
+    height: picture.height,
   };
   const visible = scenario.frames.filter((frame) => frame.pass <= state.evidence);
   const incoming = state.agent === "request" ? [] : visible.filter((frame) => frame.pass === state.evidence);
-  const requestSlot = state.agent === "request" ? slotRect(count - 1, count) : null;
+  const requestSlot = state.agent === "request" ? slotRect(count - 1, count, aspect) : null;
 
   return (
     <>
       {incoming.map((frame, index) => {
         const slotIndex = visible.indexOf(frame);
-        const target = slotRect(slotIndex, count);
+        const target = slotRect(slotIndex, count, aspect);
+        const delay = 0.3 + index * GATHER_STAGGER;
         return (
           <motion.div
             key={`${scenario.id}-${frame.label}-${state.evidence}`}
@@ -278,9 +394,9 @@ function EvidenceFlight({ scenario, state, count }: { scenario: Scenario; state:
               height: target.height,
               opacity: [0, 1, 1, 0],
             }}
-            transition={{ duration: 1.5, delay: 0.25 + index * 0.45, ease: EASE, opacity: { duration: 1.9, delay: 0.25 + index * 0.45, times: [0, 0.12, 0.75, 1] } }}
+            transition={{ duration: FLIGHT, delay, ease: EASE, opacity: { duration: FLIGHT + 0.4, delay, times: [0, 0.1, 0.8, 1] } }}
           >
-            <Scene kind={scenario.scene} pose={frame.pose} still />
+            <Evidence scenario={scenario} frame={frame} />
           </motion.div>
         );
       })}

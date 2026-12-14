@@ -1,4 +1,4 @@
-import type { Beat, Scenario, StageState } from "./types";
+import type { Beat, Scenario, StageState, VideoCue } from "./types";
 
 export const initialState: StageState = {
   pose: "ambient",
@@ -40,4 +40,26 @@ export function outageFor(scenario: Scenario, loop: number) {
   const outages = scenario.outages;
   if (!outages || outages.length === 0) return undefined;
   return outages[loop % outages.length];
+}
+
+/**
+ * What the recording is doing on a beat, and a key that changes only when the
+ * video has to start something new.
+ *
+ * A beat without a cue stays where the previous one ended: a played stretch
+ * rests on its last frame, a tour on its last stop. A replay carries on across
+ * beats without restarting, which is why its key is the beat it began on.
+ */
+export function resolveCue(scenario: Scenario, beatIndex: number): { cue: VideoCue; key: string } {
+  const last = Math.min(beatIndex, scenario.beats.length - 1);
+  for (let i = last; i >= 0; i -= 1) {
+    const cue = scenario.beats[i]?.video;
+    if (!cue) continue;
+    if (i === last) return { cue, key: `${i}` };
+    if (cue.kind === "replay") return { cue, key: `${i}` };
+    if (cue.kind === "play") return { cue: { kind: "hold", at: cue.to }, key: `${last}` };
+    if (cue.kind === "tour") return { cue: { kind: "hold", at: cue.times[cue.times.length - 1] ?? 0 }, key: `${last}` };
+    return { cue, key: `${last}` };
+  }
+  return { cue: { kind: "hold", at: 0 }, key: `${last}` };
 }

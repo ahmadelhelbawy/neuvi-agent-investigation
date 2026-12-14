@@ -1,15 +1,36 @@
-import type { Scenario } from "./types";
+import { counterDay, counterNight, freezer, sweets } from "./footage";
+import type { ClipStill, Scenario, VideoCue } from "./types";
 
 /**
  * The five situations the simulation loops through.
  *
- * Everything here is synthetic. The behaviour mirrors what the Investigation
- * Agent does in Neuvi today (see docs/RESEARCH.md): alerts are delivered on
- * their own path, findings are advice, there is one follow-up for more
- * evidence, and Armed Robbery alarms never wait. Anything beyond that is
- * carried by a beat with tone "proposed" and drawn with the dashed
- * "Proposed" treatment.
+ * Four of them play recorded CCTV clips (see footage.ts and docs/FOOTAGE.md);
+ * one is illustrated because no suitable footage was supplied for it. Three
+ * kinds of content are kept apart on purpose:
+ *
+ *   - Detector output is real only where the clip carries it (`detection.source
+ *     === "recorded"`): the boxes and labels are burned into the footage and
+ *     the simulation never draws its own on top. Clips without detector output
+ *     get a staged alarm, labelled as simulated.
+ *   - The agent's observations and findings are scripted. They were written by
+ *     looking at the real frames, and each one names the frame it rests on,
+ *     but no model produced them at run time.
+ *   - Anything not built yet is carried by a beat with tone "proposed" and
+ *     drawn with the dashed "Proposed" treatment.
+ *
+ * The behaviour mirrors what the Investigation Agent does in Neuvi today (see
+ * docs/RESEARCH.md): alerts are delivered on their own path, findings are
+ * advice, there is one follow-up for more evidence, and Armed Robbery alarms
+ * never wait.
  */
+
+const hold = (at: number | ClipStill): VideoCue => ({ kind: "hold", at: typeof at === "number" ? at : at.time });
+const play = (from: number, to: number, rate = 1): VideoCue => ({ kind: "play", from, to, rate });
+const tour = (...stills: ClipStill[]): VideoCue => ({ kind: "tour", times: stills.map((still) => still.time) });
+const replay = (rate = 0.5): VideoCue => ({ kind: "replay", rate });
+/** One frame of the 30 fps clips: lets a stretch end on the frame before a recorded change. */
+const FRAME = 1 / 30;
+
 export const scenarios: Scenario[] = [
   {
     id: "concealment",
@@ -18,97 +39,114 @@ export const scenarios: Scenario[] = [
     title: "A shopper hides an item",
     scene: "aisle",
     camera: "Camera 2",
-    place: "Aisle 4",
+    place: "Frozen aisle",
     clock: "14:32",
-    alertTitle: "Suspicious behavior",
+    alertTitle: "Possible shoplifting",
     detectionLabel: "Suspicious behavior",
+    footage: freezer.clip,
+    alertStill: freezer.alert,
+    detection: { source: "recorded", reading: "SHOPLIFTING 87%", watching: "SUSPICIOUS" },
     frames: [
       {
         label: "Before",
-        when: "8 seconds earlier",
-        pose: "reach",
-        observation: "The shopper takes a bottle from the shelf.",
+        when: "0:00.7 in the clip",
+        still: freezer.before,
+        observation: "The shopper lifts a flat cardboard box out of the freezer.",
         pass: 1,
       },
       {
         label: "During",
-        when: "Moment of the alert",
-        pose: "conceal",
-        observation: "The bottle moves out of sight, close to the jacket.",
+        when: "0:02.9, label is red",
+        still: freezer.during,
+        observation: "The box is held between the knees, under the lifted skirt.",
         pass: 1,
       },
       {
         label: "After",
-        when: "5 seconds later",
-        pose: "leave",
-        observation: "The shopper walks toward the exit. No bottle, no basket.",
+        when: "0:04.6",
+        still: freezer.after,
+        observation: "Walks on, hands free. An edge of the box shows below the hem.",
         pass: 1,
       },
     ],
+    checks: [
+      { ask: "Was something picked up?", after: 1, answer: "A flat box, from the freezer", frame: 1 },
+      { ask: "Where did it go?", after: 2, answer: "Under the skirt", frame: 2 },
+      { ask: "Is it still out of sight afterward?", after: 3, answer: "Yes, as the shopper walks on", frame: 3 },
+    ],
     finding: {
       headline: "The evidence supports this alert",
-      summary: "A bottle was taken from the shelf and is not visible afterward.",
+      summary: "A box was taken from the freezer and carried on under the skirt.",
       limits: "The agent describes what it sees. It does not accuse anyone.",
     },
     beats: [
       {
         id: "watch",
         hold: 7000,
-        say: "Cameras watch the store all day. Two Neuvi models look for theft and for armed threats.",
+        say: "Cameras watch the store all day. This is a real recording, and the box on it is drawn by Neuvi's Shoplifting model.",
+        video: hold(0),
       },
       {
         id: "act",
-        hold: 5500,
-        say: "In aisle 4, a shopper takes a bottle from the shelf.",
-        set: { pose: "reach" },
+        hold: 5800,
+        say: "In the frozen aisle, a shopper lifts a box out of the freezer. Amber means the model is watching closely.",
+        video: play(0, freezer.flagged - FRAME, 0.5),
       },
       {
         id: "detect",
         hold: 6000,
-        say: "It disappears inside a jacket. The Shoplifting model notices and raises an alert.",
-        set: { pose: "conceal", detected: true },
+        say: "The box goes under the skirt. The label turns red: the model now calls it shoplifting.",
+        set: { detected: true },
+        video: play(freezer.flagged, 3.7, 0.5),
       },
       {
         id: "alert",
         hold: 6500,
         say: "The alert reaches the store team at once. It never waits for the agent.",
-        set: { alert: true, pose: "leave" },
+        set: { alert: true },
+        video: play(3.7, 6.2, 0.5),
       },
       {
         id: "wake",
         hold: 6000,
         say: "Now the Investigation Agent picks up the incident. Its job: find out what actually happened.",
-        set: { agent: "gather", pose: "ambient" },
+        set: { agent: "gather" },
+        video: play(6.2, 6.8, 0.5),
       },
       {
         id: "gather",
-        hold: 7000,
-        say: "First it gathers evidence: the moments before, during and after the alert.",
+        hold: 7500,
+        say: "First it pulls evidence out of the recording: the moments before, during and after the alert.",
         set: { evidence: 1 },
+        video: tour(freezer.before, freezer.during, freezer.after),
       },
       {
         id: "look-1",
         hold: 5500,
-        say: "Then it studies each moment. Before: a bottle comes off the shelf.",
+        say: "Then it studies each moment. Before: a box comes out of the freezer.",
         set: { agent: "understand", examined: 1 },
+        video: hold(freezer.before),
       },
       {
         id: "look-2",
         hold: 5500,
-        say: "During: the bottle moves out of sight, close to the jacket.",
+        say: "During: the box is held between the knees, under the skirt.",
         set: { examined: 2 },
+        video: hold(freezer.during),
       },
       {
         id: "look-3",
         hold: 5500,
-        say: "After: the shopper heads for the exit. No bottle, no basket.",
+        say: "After: the shopper walks on with both hands free. The box is still out of sight.",
         set: { examined: 3 },
+        video: hold(freezer.after),
       },
       {
         id: "check",
         hold: 6500,
-        say: "Is that enough to explain the alert? Yes. Three moments tell one consistent story.",
+        say: "Is that enough to explain the alert? Yes. Every question has an answer, and a frame behind it.",
         set: { agent: "check", enough: "yes" },
+        video: replay(),
       },
       {
         id: "findings",
@@ -142,6 +180,13 @@ export const scenarios: Scenario[] = [
     clock: "15:07",
     alertTitle: "Suspicious behavior",
     detectionLabel: "Suspicious behavior",
+    detection: { source: "illustrated", reading: "Suspicious behavior spotted" },
+    checks: [
+      { ask: "Was something picked up?", after: 1, answer: "A carton, from the fridge", frame: 1 },
+      { ask: "Where did it go?", after: 3, answer: "Into the shopper's own basket", frame: 3, open: "It dropped out of view" },
+      { ask: "Any sign of hiding it?", after: 3, answer: "No, it stays in plain view", frame: 3, open: "Cannot tell yet" },
+    ],
+    request: "The moment after the alert",
     frames: [
       {
         label: "Before",
@@ -178,7 +223,7 @@ export const scenarios: Scenario[] = [
       {
         id: "act",
         hold: 5500,
-        say: "Next: at the chilled drinks, a shopper takes a carton from the fridge.",
+        say: "Next, an illustrated case: no recording was available. A shopper takes a carton from the fridge.",
         set: { pose: "fridge-take" },
       },
       {
@@ -214,19 +259,19 @@ export const scenarios: Scenario[] = [
       {
         id: "check-no",
         hold: 6500,
-        say: "Is that enough? Not yet. It can't see where the carton went.",
+        say: "Is that enough? Not yet. One question is still open: where did the carton go?",
         set: { agent: "check", enough: "no" },
       },
       {
         id: "request",
         hold: 6500,
-        say: "So it asks the store's recording for more: the moment after.",
+        say: "So it asks the store's recording for exactly that: the moment after.",
         set: { agent: "request" },
       },
       {
         id: "regather",
         hold: 6000,
-        say: "The new frame arrives, and the agent looks again.",
+        say: "The new frame arrives, and the agent looks again, with the open question in mind.",
         set: { agent: "gather", evidence: 2, enough: "unknown" },
       },
       {
@@ -277,35 +322,43 @@ export const scenarios: Scenario[] = [
     scene: "counter",
     camera: "Camera 1",
     place: "Front counter",
-    clock: "21:48",
+    clock: "11:42",
     alertTitle: "Possible weapon",
     detectionLabel: "Weapon",
+    footage: counterDay.clip,
+    alertStill: counterDay.alert,
+    detection: { source: "simulated", reading: "Weapon alarm" },
     frames: [
       {
         label: "Before",
-        when: "Just before",
-        pose: "counter-approach",
-        observation: "One person walks up to the counter.",
+        when: "0:00.8 in the clip",
+        still: counterDay.before,
+        observation: "A hooded person comes in through the door.",
         pass: 1,
       },
       {
         label: "During",
-        when: "Moment of the alarm",
-        pose: "counter-threat",
-        observation: "An object held at arm's length points at the cashier.",
+        when: "0:03.0",
+        still: counterDay.during,
+        observation: "An arm is raised. An object shaped like a handgun points across the counter.",
         pass: 1,
       },
       {
         label: "After",
-        when: "2 seconds later",
-        pose: "counter-hold",
-        observation: "The cashier's hands are raised. The object is still visible.",
+        when: "0:05.1",
+        still: counterDay.after,
+        observation: "The object still points at the cashier, at the open till. Shoppers move away.",
         pass: 1,
       },
     ],
+    checks: [
+      { ask: "Do the frames match the recording?", after: 3, answer: "Yes, all three" },
+      { ask: "Is a weapon-like object visible?", after: 3, answer: "Yes, in two frames", frame: 2 },
+      { ask: "Is it pointed at someone?", after: 3, answer: "Yes, at the cashier", frame: 3 },
+    ],
     finding: {
       headline: "Evidence attached to the alarm",
-      summary: "An object consistent with a handgun is visible in two of three frames.",
+      summary: "A handgun-shaped object is visible in two of three frames.",
       limits: "The agent never declares a scene safe.",
     },
     proposal: {
@@ -315,51 +368,57 @@ export const scenarios: Scenario[] = [
     beats: [
       {
         id: "act",
-        hold: 5000,
-        say: "Late evening. Someone walks up to the front counter.",
-        set: { pose: "counter-approach" },
+        hold: 5200,
+        say: "A shop counter, mid-morning. A hooded person comes through the door.",
+        video: play(0, 1.8, 0.5),
       },
       {
         id: "detect",
-        hold: 5000,
-        say: "A weapon comes up. The Armed Robbery model spots it.",
-        set: { pose: "counter-threat", detected: true },
+        hold: 6000,
+        say: "A handgun comes up. This clip carries no detector output, so the Armed Robbery alarm is simulated here.",
+        set: { detected: true },
+        video: play(1.8, 3.4, 0.5),
       },
       {
         id: "alert",
         hold: 7000,
         say: "The alarm reaches the team instantly, on its own fast path. The agent cannot slow it or stop it.",
-        set: { alert: true, pose: "counter-hold" },
+        set: { alert: true },
+        video: play(3.4, 6.6, 0.5),
       },
       {
         id: "response",
         hold: 6500,
         say: "Neuvi's emergency response is already under way.",
         set: { response: true },
+        video: play(6.6, 9.7, 0.5),
       },
       {
         id: "gather",
-        hold: 6500,
-        say: "Only now, in the background, does the agent gather the evidence.",
+        hold: 7500,
+        say: "Only now, in the background, does the agent pull the evidence.",
         set: { agent: "gather", evidence: 1 },
+        video: tour(counterDay.before, counterDay.during, counterDay.after),
       },
       {
         id: "look",
         hold: 7000,
-        say: "It checks that every frame is genuine, then describes what is visible in each.",
+        say: "It checks that every frame really comes from the recording, then describes what is visible in each.",
         set: { agent: "understand", examined: 3 },
+        video: hold(counterDay.during),
       },
       {
         id: "findings",
         hold: 7000,
         say: "It adds context to the alarm. It never declares a scene safe, and it never cancels an alarm.",
         set: { agent: "findings", enough: "yes", finding: "written" },
+        video: replay(),
       },
       {
         id: "deliver",
         hold: 6000,
         say: "The evidence lands beside the alarm that is already ringing.",
-        set: { finding: "delivered", pose: "ambient" },
+        set: { finding: "delivered" },
       },
       {
         id: "proposed",
@@ -384,103 +443,119 @@ export const scenarios: Scenario[] = [
     title: "Too unclear to call",
     scene: "display",
     camera: "Camera 3",
-    place: "Aisle 7",
+    place: "Sweets aisle",
     clock: "17:20",
-    alertTitle: "Suspicious behavior",
+    alertTitle: "Possible shoplifting",
     detectionLabel: "Suspicious behavior",
+    footage: sweets.clip,
+    alertStill: sweets.alert,
+    detection: { source: "recorded", reading: "SHOPLIFTING 89%", watching: "SUSPICIOUS" },
     frames: [
       {
         label: "Before",
-        when: "7 seconds earlier",
-        pose: "display-reach",
-        observation: "A hand reaches toward the shelf.",
+        when: "0:02.0 in the clip",
+        still: sweets.before,
+        observation: "The shopper stands at the shelf, turned away. The hands are out of view.",
         pass: 1,
       },
       {
         label: "During",
-        when: "Moment of the alert",
-        pose: "display-hidden",
-        observation: "A display stand blocks the view.",
+        when: "0:06.3, label is red",
+        still: sweets.during,
+        observation: "Hands near the front pocket. What they hold cannot be seen.",
         pass: 1,
       },
       {
         label: "After",
-        when: "5 seconds later",
-        pose: "display-leave",
-        observation: "The shopper walks away. Hands look empty, which proves little.",
+        when: "0:08.3",
+        still: sweets.after,
+        observation: "The shopper turns and steps away, hands at the front pocket.",
         pass: 1,
       },
       {
-        label: "Extra",
-        when: "1 second after the alert",
-        pose: "display-hidden-2",
-        observation: "Still blocked by the stand.",
+        label: "Later",
+        when: "0:11.5, asked for",
+        still: sweets.extra,
+        observation: "Walking out. Both hands are visible and empty. The label is back to amber.",
         pass: 2,
       },
     ],
+    checks: [
+      { ask: "Was something picked up?", after: null, answer: "", open: "Hands hidden at the shelf" },
+      { ask: "Where did the hands go?", after: 2, answer: "Toward the front pocket", frame: 2 },
+      { ask: "Is anything carried away?", after: 4, answer: "Nothing in the hands", frame: 4, open: "Hands not visible yet" },
+    ],
+    request: "The shopper walking out, five seconds later",
     finding: {
       headline: "Not enough to tell",
-      summary: "The key moment happened behind a display stand.",
-      limits: "Could not see the shopper's hands at the shelf. A person should review.",
+      summary: "No frame shows the shopper's hands at the shelf.",
+      limits: "The hands end up empty, but the front pocket cannot be checked. A person should review.",
     },
     proposal: {
       label: "Ask a second camera",
-      detail: "Request the same moment from a camera with a clear angle.",
+      detail: "Request the same moment from a camera that faces the shelf.",
     },
     beats: [
       {
         id: "act",
-        hold: 5500,
-        say: "Aisle 7. A shopper reaches toward the shelf, half hidden behind a display stand.",
-        set: { pose: "display-reach" },
+        hold: 5800,
+        say: "The sweets aisle, another real recording. A shopper stands at the shelf, turned away from the camera.",
+        video: play(1.2, sweets.flagged - FRAME),
       },
       {
         id: "detect",
-        hold: 5500,
-        say: "The Shoplifting model raises an alert.",
-        set: { pose: "display-hidden", detected: true },
+        hold: 6000,
+        say: "The label turns red: the model calls it shoplifting. But from this angle, the hands are hidden.",
+        set: { detected: true },
+        video: play(sweets.flagged, 8.4, 0.5),
       },
       {
         id: "alert",
-        hold: 5000,
-        say: "It is delivered immediately.",
-        set: { alert: true, pose: "display-leave" },
+        hold: 5200,
+        say: "The alert is delivered immediately.",
+        set: { alert: true },
+        video: play(8.4, 10.6, 0.5),
       },
       {
         id: "gather",
-        hold: 6500,
-        say: "The agent gathers the moments before, during and after.",
-        set: { agent: "gather", evidence: 1, pose: "ambient" },
+        hold: 7500,
+        say: "The agent pulls the moments before, during and after out of the recording.",
+        set: { agent: "gather", evidence: 1 },
+        video: tour(sweets.before, sweets.during, sweets.after),
       },
       {
         id: "look",
-        hold: 8000,
-        say: "A hand reaches in. Then the stand blocks the view. Then the shopper walks away.",
+        hold: 8500,
+        say: "Turned away at the shelf. Hands near a pocket. Then walking off. No frame shows what the hands hold.",
         set: { agent: "understand", examined: 3 },
+        video: hold(sweets.during),
       },
       {
         id: "check-no",
-        hold: 6000,
-        say: "Enough? No. The moment that matters is hidden.",
+        hold: 6500,
+        say: "Enough? No. The first question is still open: was anything picked up at all?",
         set: { agent: "check", enough: "no" },
       },
       {
         id: "request",
-        hold: 6000,
-        say: "It asks the recording for one more frame.",
+        hold: 6500,
+        say: "So it asks the recording for a later moment, when the shopper walks out and the hands may show.",
         set: { agent: "request" },
+        video: play(sweets.after.time, sweets.extra.time),
       },
       {
         id: "regather",
-        hold: 6500,
-        say: "The extra frame is blocked too.",
+        hold: 7500,
+        say: "The new frame shows both hands, and they are empty. Into the pocket it still cannot see.",
         set: { agent: "understand", evidence: 2, examined: 4, enough: "unknown" },
+        video: tour(sweets.extra),
       },
       {
         id: "check-limit",
         hold: 7000,
-        say: "It stops there. One follow-up is the limit, and guessing is not allowed.",
+        say: "It reassesses, and stops. One follow-up is the limit, and guessing is not allowed.",
         set: { agent: "check", enough: "limit" },
+        video: replay(),
       },
       {
         id: "findings",
@@ -498,7 +573,7 @@ export const scenarios: Scenario[] = [
         id: "proposed",
         hold: 8000,
         tone: "proposed",
-        say: "Proposed next step: ask a second camera that has a clear angle on the shelf.",
+        say: "Proposed next step: ask a second camera that faces the shelf.",
         set: { proposed: true },
       },
       {
@@ -512,19 +587,23 @@ export const scenarios: Scenario[] = [
 
   {
     id: "agent-down",
-    product: "shoplifting",
+    product: "armed-robbery",
     verdict: "unavailable",
     title: "The agent cannot help",
-    scene: "aisle",
-    camera: "Camera 2",
-    place: "Aisle 4",
-    clock: "18:55",
-    alertTitle: "Suspicious behavior",
-    detectionLabel: "Suspicious behavior",
+    scene: "counter",
+    camera: "Camera 4",
+    place: "Forecourt shop",
+    clock: "03:14",
+    alertTitle: "Possible weapon",
+    detectionLabel: "Weapon",
+    footage: counterNight.clip,
+    alertStill: counterNight.alert,
+    detection: { source: "simulated", reading: "Weapon alarm" },
     frames: [],
+    checks: [],
     finding: {
       headline: "Investigation unavailable",
-      summary: "The alert was delivered as normal.",
+      summary: "The alarm was delivered as normal.",
       limits: "No findings were added.",
     },
     outages: [
@@ -544,33 +623,37 @@ export const scenarios: Scenario[] = [
     beats: [
       {
         id: "act",
-        hold: 5000,
-        say: "One more. Back in aisle 4, another shopper reaches for the shelf.",
-        set: { pose: "reach" },
+        hold: 5400,
+        say: "One more. 3:14 at night, a forecourt shop. Someone stands at the counter.",
+        video: play(0, 2.5, 0.5),
       },
       {
         id: "detect",
-        hold: 5500,
-        say: "The Shoplifting model raises an alert.",
-        set: { pose: "conceal", detected: true },
+        hold: 5800,
+        say: "A handgun comes up. The alarm is raised, simulated again for this clip.",
+        set: { detected: true },
+        video: play(2.5, 4.6, 0.5),
       },
       {
         id: "alert",
-        hold: 6000,
-        say: "It reaches the store team right away, exactly as before.",
-        set: { alert: true, pose: "leave" },
+        hold: 6500,
+        say: "It reaches the team at once, and the emergency response starts, exactly as before.",
+        set: { alert: true, response: true },
+        video: play(4.6, 7.6, 0.5),
       },
       {
         id: "down",
         hold: 8000,
         say: "",
-        set: { agent: "down", pose: "ambient" },
+        set: { agent: "down" },
+        video: play(7.6, 10, 0.5),
       },
       {
         id: "stands",
         hold: 7500,
-        say: "The alert stands on its own. Nothing is held back, and nothing is lost.",
+        say: "The alarm stands on its own. Nothing is held back, and nothing is lost.",
         set: { finding: "delivered" },
+        video: replay(),
       },
       {
         id: "gain",
