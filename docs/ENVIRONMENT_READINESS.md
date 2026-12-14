@@ -65,6 +65,7 @@ All essential prerequisites are installed natively in WSL Linux; no working tool
 | React / TypeScript Composition | `vercel-composition-patterns` | Reused (`vercel-labs/agent-skills`) | `.agents/skills/vercel-composition-patterns/SKILL.md` |
 | React Flow | `react-flow-architecture` | Project-authored (`@xyflow/react`) | `.agents/skills/react-flow-architecture/SKILL.md` |
 | Animation / Motion | `investigation-motion` | Project-authored | `.agents/skills/investigation-motion/SKILL.md` |
+| Recorded Footage / Privacy / Video Sync | `cctv-footage-pipeline` | Project-authored | `.agents/skills/cctv-footage-pipeline/SKILL.md` |
 | Deterministic Simulation | `deterministic-simulation` | Project-authored | `.agents/skills/deterministic-simulation/SKILL.md` |
 | Technical Research | `source-driven-development` | Reused (`addyosmani/agent-skills`) | `.agents/skills/source-driven-development/SKILL.md` |
 | Technical Research / Docs MCP | `context7-mcp` | Reused (`upstash/context7`) | `.agents/skills/context7-mcp/SKILL.md` |

@@ -2,7 +2,7 @@
 
 An interactive simulation that shows how Neuvi's Investigation Agent works: it takes an alert from a detection model, gathers the evidence around it, works out what happened, and tells the store team what it found.
 
-It is built for presenting to founders, engineers, partners and investors. One click starts it; it then plays five situations in a loop until you pause or stop it.
+It is built for presenting to founders, engineers, partners and investors. One click starts it; it then plays five situations in a loop until you pause or stop it. Four situations play recorded CCTV clips, with the evidence frames taken from the clip itself; one is illustrated.
 
 ![The agent investigating an alert](docs/screenshots/02-agent-investigating.png)
 
@@ -29,15 +29,23 @@ Open http://127.0.0.1:5173 and press **Start the simulation**.
 
 The stage reads left to right: store cameras and the two detection models, the Investigation Agent in the middle, and the store team's Neuvi inbox on the right. A line runs underneath the agent, straight from the detection models to the inbox. That line is the point: alerts never wait for the agent.
 
-| Situation | What the agent does | What the team gets |
-| :-- | :-- | :-- |
-| A shopper hides an item | Gathers before, during and after; three moments agree | Findings that support the alert, with the frames |
-| A false alarm | First look is not enough, so it asks for the moment after and looks again | "This looks like normal shopping" next to the alert |
-| An armed threat | Nothing, until the alarm and emergency response are already out | Evidence attached to an alarm that is already ringing |
-| Too unclear to call | Asks once for more, still cannot see, stops | "Not enough to tell", marked for a person |
-| The agent cannot help | Runs out of time, allowance, or is offline (rotates each loop) | The alert, delivered as normal, without findings |
+| Situation | Footage | What the agent does | What the team gets |
+| :-- | :-- | :-- | :-- |
+| A shopper hides an item | Recorded, with the detector's own boxes | Pulls before, during and after from the recording; each of its three questions is answered by a frame | Findings that support the alert, with the frames |
+| A false alarm | Illustrated | One question stays open, so it asks for the moment after and looks again | "This looks like normal shopping" next to the alert |
+| An armed threat | Recorded, alarm simulated | Nothing, until the alarm and emergency response are already out | Evidence attached to an alarm that is already ringing |
+| Too unclear to call | Recorded, with the detector's own boxes | Asks the recording for a later moment, reassesses, still cannot see, stops | "Not enough to tell", marked for a person |
+| The agent cannot help | Recorded, alarm simulated | Runs out of time, allowance, or is offline (rotates each loop) | The alarm, delivered as normal, without findings |
 
-Everything on screen is synthetic: drawn scenes, invented incidents, no real footage or people.
+### What is real on screen
+
+- **Recorded footage** is marked "Recorded CCTV". Faces are pixelated. The clip's timecode runs in the corner, and the video is slaved to the story, so detections, evidence and inbox updates happen at the moment they happen in the recording.
+- **Detector boxes and labels** appear only where the clip itself carries them, and are quoted "as recorded". The app never draws a detection over footage. Where a clip has none, the alarm is labelled "simulated for this clip".
+- **Evidence frames** are real frames of the clip at the time printed above them.
+- **The agent's observations and findings** are scripted, written from those frames. No vision model runs here.
+- **The other cameras** are drawn and labelled "Simulated".
+
+[`docs/FOOTAGE.md`](docs/FOOTAGE.md) has each clip's source, what was changed, and the permission questions to settle before showing this outside the company.
 
 ## Built today versus proposed
 
@@ -65,19 +73,23 @@ npm run build
 npm run test:e2e
 ```
 
-`test` checks the stories themselves (for example, that every alert is delivered before the agent starts, and that every proposed step is labelled). `test:e2e` drives the built app in Chromium with and without reduced motion.
+`test` checks the stories themselves (for example, that every alert is delivered before the agent starts, that every proposed step is labelled, and that every evidence frame and video cue agrees with the footage manifest). `test:e2e` drives the built app in Chromium with and without reduced motion: it compares evidence frames with the video frame at their timestamp, runs the whole loop, and checks full screen. Build first; the browser tests run against the built app.
 
 ## Where things are
 
 ```text
 src/
-├── story/          The five situations as data, and the director that plays them
-├── stage/          The simulation: camera scenes, agent, inbox, wiring
+├── story/          The five situations as data, the clips they use, and the director that plays them
+├── stage/          The simulation: camera feed, drawn scenes, agent, inbox, wiring
 ├── capabilities/   The "built and next" reference page
 └── styles/         Design tokens and layout
+public/footage/     The clips the app plays, their evidence frames, and a manifest
+shop-robbery/       Source clips as supplied (not served, not redacted; see docs/FOOTAGE.md)
+tools/footage/      The script that turns source clips into public/footage
 tests/              Browser tests
 docs/
 ├── ARCHITECTURE.md         How the simulation is put together, and how to add a situation
+├── FOOTAGE.md              Where each clip came from, what was changed, what is real
 ├── FUTURE_CAPABILITIES.md  Proposed capabilities, with research and sources
 ├── RESEARCH.md             What the agent does in the Neuvi platform today
 └── screenshots/

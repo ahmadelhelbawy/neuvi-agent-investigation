@@ -22,6 +22,7 @@ Load only the skill(s) matching the task from `.agents/skills/`:
 | React & TypeScript engineering | `vercel-react-best-practices`, `vercel-composition-patterns` |
 | Node-graph canvases (not used by the current simulation) | `react-flow-architecture` |
 | Motion & transitions | `investigation-motion` |
+| Recorded footage, privacy & video sync | `cctv-footage-pipeline` |
 | Deterministic simulation engine | `deterministic-simulation` |
 | Technical research & official docs | `source-driven-development`, `context7-mcp` |
 | Playwright E2E & visual testing | `playwright-testing` |
