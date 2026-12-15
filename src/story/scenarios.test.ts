@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../../public/footage/manifest.json";
 import { capabilities } from "../capabilities/capabilities";
-import { clips, counterDay, counterNight, freezer, sweets } from "./footage";
+import { clips, counterDay, counterNight, freezer, sweets, toiletries } from "./footage";
 import { initialState, narrationFor, resolveCue, resolveState, visibleFrames } from "./resolve";
 import { scenarios } from "./scenarios";
 import type { ClipStill } from "./types";
@@ -136,6 +136,7 @@ describe("recorded footage", () => {
       sweets,
       "counter-day": counterDay,
       "counter-night": counterNight,
+      toiletries,
     };
     for (const [id, set] of Object.entries(sets)) {
       const stills = Object.entries(set).filter(([, value]) => typeof value === "object" && value !== null && "time" in value) as [string, ClipStill][];
@@ -149,20 +150,21 @@ describe("recorded footage", () => {
     }
   });
 
-  it("uses real frames for all evidence where there is footage, and drawings where there is none", () => {
+  it("plays a recording in every situation, and takes every picture from that recording", () => {
     for (const scenario of scenarios) {
-      for (const frame of scenario.frames) {
-        expect(Boolean(frame.still), `${scenario.id}/${frame.label}`).toBe(Boolean(scenario.footage));
-        expect(Boolean(frame.pose), `${scenario.id}/${frame.label}`).toBe(!scenario.footage);
-      }
-      expect(Boolean(scenario.alertStill), scenario.id).toBe(Boolean(scenario.footage));
+      const clip = scenario.footage;
+      expect(clips, scenario.id).toContain(clip);
+      const ownStill = (src: string) => fileOf(src)!.startsWith(`${clip.id}-`);
+      for (const frame of scenario.frames) expect(ownStill(frame.still.src), `${scenario.id}/${frame.label}`).toBe(true);
+      expect(ownStill(scenario.alertStill.src), scenario.id).toBe(true);
     }
+    // One recording per situation: no clip stands in for two cameras.
+    expect(new Set(scenarios.map((scenario) => scenario.footage.id)).size).toBe(scenarios.length);
   });
 
   it("never claims detector output that a clip does not carry", () => {
     for (const scenario of scenarios) {
-      const overlay = scenario.footage?.detectorOverlay;
-      const expected = !scenario.footage ? "illustrated" : overlay === "recorded" ? "recorded" : "simulated";
+      const expected = scenario.footage.detectorOverlay === "recorded" ? "recorded" : "simulated";
       expect(scenario.detection.source, scenario.id).toBe(expected);
       if (expected === "simulated") {
         const detect = scenario.beats.find((beat) => beat.set?.detected)!;

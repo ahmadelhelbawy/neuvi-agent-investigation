@@ -3,7 +3,7 @@ import { BellRing, PhoneCall, Siren } from "lucide-react";
 import { scenarios } from "../story/scenarios";
 import type { Scenario, StageState } from "../story/types";
 import { Evidence } from "./Evidence";
-import { Scene } from "./Scene";
+import { isWide } from "./layout";
 import { PRODUCT_LABEL, VERDICT_LABEL } from "./tones";
 
 interface Props {
@@ -18,7 +18,6 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
   const delivered = state.finding === "delivered";
   // Armed Robbery is always the urgent path, whether or not the agent can help afterwards.
   const urgent = scenario.product === "armed-robbery";
-  const thumbPose = scenario.frames[1]?.pose ?? "conceal";
   const clip = scenario.footage;
   // Only as many earlier alerts as fit under the live one, so none is cut off.
   const showingProposal = state.proposed && Boolean(scenario.proposal);
@@ -66,20 +65,9 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                     {scenario.place}, {scenario.camera.toLowerCase()}
                   </p>
                   <Reveal show={!delivered || bare}>
-                    {clip && scenario.alertStill ? (
-                      <div className="alert__thumb alert__thumb--recorded" style={{ aspectRatio: `${clip.width} / ${clip.height}` }}>
-                        <img src={scenario.alertStill.src} alt="" draggable={false} />
-                      </div>
-                    ) : (
-                      <div className="alert__thumb">
-                        <Scene
-                          kind={scenario.scene}
-                          pose={thumbPose}
-                          still
-                          detection={{ label: scenario.detectionLabel, product: scenario.product }}
-                        />
-                      </div>
-                    )}
+                    <div className="alert__thumb" style={{ aspectRatio: `${clip.width} / ${clip.height}` }}>
+                      <img src={scenario.alertStill.src} alt="" draggable={false} />
+                    </div>
                   </Reveal>
 
                   <Reveal show={urgent && state.response}>
@@ -110,10 +98,10 @@ export function Inbox({ scenario, state, storyIndex }: Props) {
                       <strong>{scenario.finding.headline}</strong>
                       <p>{scenario.finding.summary}</p>
                       {scenario.frames.length > 0 ? (
-                        <div className="alert__frames" data-source={clip ? "recorded" : "illustrated"} data-wide={clip ? clip.width > clip.height * 1.4 : undefined}>
+                        <div className="alert__frames" data-wide={isWide(clip.width / clip.height)}>
                           {scenario.frames.map((frame) => (
                             <span key={frame.label}>
-                              <Evidence scenario={scenario} frame={frame} fit="crop" />
+                              <Evidence frame={frame} fit="crop" />
                             </span>
                           ))}
                         </div>

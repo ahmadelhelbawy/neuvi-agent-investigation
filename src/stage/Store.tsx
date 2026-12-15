@@ -1,14 +1,20 @@
 import { ScanEye, ShieldAlert } from "lucide-react";
-import type { Product, Scenario, SceneKind, StageState, VideoCue } from "../story/types";
+import { scenarios } from "../story/scenarios";
+import type { Product, Scenario, StageState, VideoCue } from "../story/types";
 import { Feed } from "./Feed";
 import { FEED } from "./layout";
-import { Scene } from "./Scene";
 
-const SIDE_FEEDS: { kind: SceneKind; label: string }[] = [
-  { kind: "counter", label: "Entrance" },
-  { kind: "fridge", label: "Chilled" },
-  { kind: "display", label: "Checkout" },
-];
+/**
+ * The store's other cameras: the first frame of each of the other recordings.
+ * They are stills, and labelled as stills. The night camera stays out of the
+ * daytime line-up.
+ */
+function otherCameras(current: Scenario) {
+  return scenarios
+    .filter((other) => other.id !== current.id && other.id !== "agent-down")
+    .slice(0, 3)
+    .map((other) => ({ id: other.id, label: other.place.replace(/ (aisle|shop)$/, ""), src: other.footage.poster }));
+}
 
 const IDLE: Record<Product, string> = {
   shoplifting: "Watching every aisle",
@@ -39,6 +45,7 @@ interface Props {
 /** Left side of the stage: the store's cameras and the two detection models. */
 export function Store({ scenario, state, video, playing, speed, spotlight }: Props) {
   const askSecondCamera = state.proposed && scenario.verdict === "uncertain";
+  const others = otherCameras(scenario);
   const sideTop = FEED.top + FEED.height + 30;
 
   return (
@@ -50,16 +57,22 @@ export function Store({ scenario, state, video, playing, speed, spotlight }: Pro
       <Feed scenario={scenario} state={state} video={video} playing={playing} speed={speed} spotlight={spotlight} />
 
       <p className="side-caption" style={{ left: FEED.left, top: sideTop - 24, width: FEED.width }}>
-        Other cameras <span>Simulated</span>
+        Other cameras <span>Recorded stills</span>
       </p>
       <div className="side-feeds" style={{ left: FEED.left, top: sideTop, width: FEED.width }}>
-        {SIDE_FEEDS.map((feed, index) => (
-          <div key={feed.label} className="feed feed--side" data-proposed={askSecondCamera && index === 2}>
-            <Scene kind={feed.kind} pose="ambient" />
-            <span className="feed__label">{feed.label}</span>
-            {askSecondCamera && index === 2 ? <span className="proposed-tag">Proposed</span> : null}
-          </div>
-        ))}
+        {others.map((camera, index) =>
+          askSecondCamera && index === others.length - 1 ? (
+            <div key="second-camera" className="feed feed--side" data-proposed="true">
+              <span className="feed__label">Shelf camera</span>
+              <span className="proposed-tag">Proposed</span>
+            </div>
+          ) : (
+            <div key={camera.id} className="feed feed--side">
+              <img src={camera.src} alt="" draggable={false} />
+              <span className="feed__label">{camera.label}</span>
+            </div>
+          ),
+        )}
       </div>
 
       <h2 className="zone-label" style={{ left: FEED.left, top: 548 }}>

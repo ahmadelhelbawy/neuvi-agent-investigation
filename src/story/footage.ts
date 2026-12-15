@@ -58,4 +58,13 @@ export const counterNight = {
   alert: still("counter-night", "alert", 3.521),
 };
 
-export const clips: Clip[] = [freezer.clip, sweets.clip, counterDay.clip, counterNight.clip];
+/** Toiletries aisle: a shopper takes a bottle from a high shelf and reads it. No detector output in the clip. */
+export const toiletries = {
+  clip: clip("toiletries", 528, 572, 19.8, 15.152, "none"),
+  before: still("toiletries", "before", 2.013),
+  alert: still("toiletries", "alert", 3.993),
+  during: still("toiletries", "during", 4.785),
+  after: still("toiletries", "after", 9.933),
+};
+
+export const clips: Clip[] = [counterDay.clip, freezer.clip, sweets.clip, toiletries.clip, counterNight.clip];

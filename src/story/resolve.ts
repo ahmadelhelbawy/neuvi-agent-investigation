@@ -1,7 +1,6 @@
 import type { Beat, Scenario, StageState, VideoCue } from "./types";
 
 export const initialState: StageState = {
-  pose: "ambient",
   detected: false,
   alert: false,
   response: false,

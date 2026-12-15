@@ -105,17 +105,25 @@ test("proposed capabilities are labelled as proposed", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Neuvi inbox" })).toBeVisible();
 });
 
-test("recorded footage, the illustration and the simulated cameras are told apart", async ({ page }) => {
-  await page.goto("/?story=1&beat=2");
-  await expect(feed(page)).toHaveAttribute("data-source", "recorded");
-  await expect(feed(page).getByText("Recorded CCTV")).toBeVisible();
-  await expect(page.locator(".side-caption")).toContainText("Simulated");
+test("every camera shows recorded footage, and nothing on screen is drawn", async ({ page }) => {
+  for (const [story, clip] of [[1, "freezer"], [2, "toiletries"], [3, "counter-day"], [4, "sweets"], [5, "counter-night"]] as const) {
+    await page.goto(`/?story=${story}&beat=2`);
+    await expect(feed(page)).toHaveAttribute("data-clip", clip);
+    await expect(feed(page).getByText("Recorded CCTV")).toBeVisible();
+    await expect(activeVideo(page)).toHaveCount(1);
+    // The other cameras are stills from the other recordings, and say so.
+    await expect(page.locator(".side-caption")).toContainText("Recorded stills");
+    const stills = page.locator(".feed--side img");
+    await expect(stills).toHaveCount(3);
+    const sources = await stills.evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+    for (const source of sources) {
+      expect(source).toMatch(/\/footage\/[a-z-]+-poster\.jpg$/);
+      expect(source).not.toContain(`/${clip}-poster`);
+    }
+    // No drawn scene, figure or detection box anywhere on the stage.
+    await expect(page.locator(".stage svg.scene, .stage .figure, .stage .detection-box")).toHaveCount(0);
+  }
   await expect(page.getByText("Recorded clips, faces hidden. Agent findings scripted.")).toBeVisible();
-
-  await page.goto("/?story=2&beat=2");
-  await expect(feed(page)).toHaveAttribute("data-source", "illustrated");
-  await expect(feed(page).getByText("Illustration")).toBeVisible();
-  await expect(activeVideo(page)).toHaveCount(0);
 });
 
 test("detector output is shown as recorded, and a missing one is never drawn in", async ({ page }) => {
@@ -132,6 +140,12 @@ test("detector output is shown as recorded, and a missing one is never drawn in"
   await expect(armed).toContainText("simulated for this clip");
   await expect(feed(page).getByText("Simulated alarm")).toBeVisible();
   await expect(feed(page).locator(".detection-box")).toHaveCount(0);
+
+  // The same holds for the false alarm: its clip has no detector output either.
+  await page.goto("/?story=2&beat=2");
+  await expect(shoplifting).toContainText("Shoplifting alert");
+  await expect(shoplifting).toContainText("simulated for this clip");
+  await expect(feed(page).getByText("Simulated alarm")).toBeVisible();
 });
 
 test("the recording follows the story: it waits when paused and plays to the beat's end", async ({ page }) => {
@@ -174,6 +188,12 @@ test("evidence frames are the frames the recording shows", async ({ page }) => {
   await page.goto("/?story=4&beat=8");
   expect(await clipTime(page)).toBeCloseTo(11.517, 2);
   expect(await differenceFromEvidence(page, 3)).toBeLessThan(4);
+
+  // Story 2, the frame the agent asked for: a bottle held in plain view.
+  await page.goto("/?story=2&beat=10");
+  expect(await clipTime(page)).toBeCloseTo(9.933, 2);
+  expect(await differenceFromEvidence(page, 2)).toBeLessThan(4);
+  expect(await differenceFromEvidence(page, 1)).toBeGreaterThan(4);
 
   // Story 3, armed robbery.
   await page.goto("/?story=3&beat=6");
@@ -219,8 +239,7 @@ test("plays all five situations and starts over, with no errors and nothing fetc
   await page.getByRole("button", { name: "Start the simulation" }).click();
   for (const situation of [1, 2, 3, 4, 5]) {
     await expect(page.getByText(`Situation ${situation} of 5`)).toBeVisible({ timeout: 30_000 });
-    const expected = situation === 2 ? "illustrated" : "recorded";
-    await expect(feed(page)).toHaveAttribute("data-source", expected);
+    await expect(feed(page)).toHaveAttribute("data-source", "recorded");
   }
   // No manual switching: it comes back round to the first situation on its own.
   await expect(page.getByText("Situation 1 of 5")).toBeVisible({ timeout: 30_000 });

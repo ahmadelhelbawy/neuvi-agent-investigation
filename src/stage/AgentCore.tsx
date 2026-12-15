@@ -3,7 +3,7 @@ import { Check, CircleSlash, FileSearch, Hourglass, Send } from "lucide-react";
 import type { Scenario, StageState } from "../story/types";
 import { outageFor } from "../story/resolve";
 import { Evidence } from "./Evidence";
-import { AGENT_CLOSED, AGENT_OPEN, DRAWN_ASPECT, FRAME_TOP, GATHER_STAGGER, pictureRect, slotRect } from "./layout";
+import { AGENT_CLOSED, AGENT_OPEN, FRAME_TOP, GATHER_STAGGER, pictureRect, slotRect } from "./layout";
 import { PRODUCT_LABEL } from "./tones";
 
 /** Height of the caption above each evidence frame. */
@@ -46,7 +46,7 @@ const SUFFICIENCY: Record<StageState["enough"], { answer: string; reason: string
   limit: { answer: "Still no", reason: "One follow-up used. It stops, and does not guess." },
 };
 
-const aspectOf = (scenario: Scenario) => (scenario.footage ? scenario.footage.width / scenario.footage.height : DRAWN_ASPECT);
+const aspectOf = (scenario: Scenario) => scenario.footage.width / scenario.footage.height;
 
 /** One line saying what the agent is doing right now. */
 function activity(scenario: Scenario, state: StageState, arrived: number) {
@@ -202,7 +202,7 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
         ))}
       </ol>
 
-      <div className="frames" data-source={scenario.footage ? "recorded" : "illustrated"}>
+      <div className="frames">
         {slots.map((frame, index) => {
           const rect = slotRect(index, slots.length, aspect);
           const arrived = frame.pass <= state.evidence;
@@ -232,7 +232,7 @@ function Workspace({ scenario, state }: { scenario: Scenario; state: StageState 
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.55, delay: landing - 0.2, ease: [0.2, 0.8, 0.2, 1] }}
                   >
-                    <Evidence scenario={scenario} frame={frame} />
+                    <Evidence frame={frame} />
                     <span className="frame__number">{order + 1}</span>
                   </motion.div>
                 ) : (
@@ -396,7 +396,7 @@ function EvidenceFlight({ scenario, state, count }: { scenario: Scenario; state:
             }}
             transition={{ duration: FLIGHT, delay, ease: EASE, opacity: { duration: FLIGHT + 0.4, delay, times: [0, 0.1, 0.8, 1] } }}
           >
-            <Evidence scenario={scenario} frame={frame} />
+            <Evidence frame={frame} />
           </motion.div>
         );
       })}

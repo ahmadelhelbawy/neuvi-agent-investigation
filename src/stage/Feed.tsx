@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { clips } from "../story/footage";
 import type { Scenario, StageState, VideoCue } from "../story/types";
-import { DRAWN_ASPECT, FEED, FEED_HEAD, FEED_SPOTLIGHT, GATHER_STAGGER, pictureRect } from "./layout";
-import { Scene } from "./Scene";
+import { FEED, FEED_HEAD, FEED_SPOTLIGHT, GATHER_STAGGER } from "./layout";
 
 interface Props {
   scenario: Scenario;
@@ -35,14 +34,14 @@ function restOf(cue: VideoCue) {
 
 const MODE: Record<VideoCue["kind"], (rate: number) => string | null> = {
   hold: () => null,
-  play: (rate) => (rate < 1 ? "Slowed to half speed" : null),
+  play: (rate) => (rate < 1 ? "Half speed" : null),
   tour: () => "Saving frames",
   replay: () => "Replay",
 };
 
 /**
- * The incident camera. Plays a recorded clip where the story has one, and the
- * drawn scene where it does not, and says which of the two it is.
+ * The incident camera. It only ever plays a recorded clip: nothing is drawn
+ * over the footage, and a clip without detector output gets none added.
  *
  * The director is the clock. Each beat hands this component a cue, and the
  * video is slaved to it: it never decides for itself when something happens.
@@ -56,7 +55,7 @@ export function Feed({ scenario, state, video, playing, speed, spotlight }: Prop
   cue.current = video.cue;
 
   const clip = scenario.footage;
-  const clipId = clip?.id;
+  const clipId = clip.id;
   const cueId = `${scenario.id}:${video.key}`;
 
   const showTime = (time: number) => {
@@ -66,7 +65,7 @@ export function Feed({ scenario, state, video, playing, speed, spotlight }: Prop
   // A new cue: put the recording where the cue begins.
   useEffect(() => {
     for (const [id, element] of elements.current) if (id !== clipId) element.pause();
-    const element = clipId ? elements.current.get(clipId) : undefined;
+    const element = elements.current.get(clipId);
     if (!element) return;
     const start = restOf(cue.current);
     seek(element, start);
@@ -75,7 +74,7 @@ export function Feed({ scenario, state, video, playing, speed, spotlight }: Prop
 
   // Then let it run for as long as the director is running.
   useEffect(() => {
-    const element = clipId ? elements.current.get(clipId) : undefined;
+    const element = elements.current.get(clipId);
     if (!element) return undefined;
     const current = cue.current;
     let frame = 0;
@@ -133,36 +132,32 @@ export function Feed({ scenario, state, video, playing, speed, spotlight }: Prop
   }, [clipId, cueId, playing, speed]);
 
   const requested = state.agent === "request";
-  const flagged = clip ? state.detected : state.detected && state.pose !== "ambient";
-  const mode = clip ? MODE[video.cue.kind]("rate" in video.cue ? (video.cue.rate ?? 1) : 1) : null;
-  const drawn = pictureRect(DRAWN_ASPECT);
+  const mode = MODE[video.cue.kind]("rate" in video.cue ? (video.cue.rate ?? 1) : 1);
 
   return (
     <div
       className="feed feed--main"
-      data-flagged={flagged}
+      data-flagged={state.detected}
       data-product={scenario.product}
       data-requested={requested}
-      data-source={clip ? "recorded" : "illustrated"}
+      data-source="recorded"
       data-clip={clipId}
       data-cue={video.cue.kind}
       style={{ left: FEED.left, top: FEED.top, height: FEED.height, width: spotlight ? FEED_SPOTLIGHT : FEED.width }}
       data-spotlight={spotlight}
     >
       <header className="feed__head" style={{ height: FEED_HEAD }}>
-        <span className="feed__source">{clip ? "Recorded CCTV" : "Illustration"}</span>
+        <span className="feed__source">Recorded CCTV</span>
         <span className="feed__name">
           {scenario.camera} · {scenario.place}
         </span>
-        {clip ? (
-          <span className="feed__clock" ref={clock}>
-            {timecode(restOf(video.cue))}
-          </span>
-        ) : null}
+        <span className="feed__clock" ref={clock}>
+          {timecode(restOf(video.cue))}
+        </span>
       </header>
 
       <div className="feed__picture">
-        {clip ? <img key={clip.id} className="feed__backdrop" src={clip.poster} alt="" /> : null}
+        <img key={clip.id} className="feed__backdrop" src={clip.poster} alt="" />
         {clips.map((item) => (
           <video
             key={item.id}
@@ -182,21 +177,15 @@ export function Feed({ scenario, state, video, playing, speed, spotlight }: Prop
             aria-label={`Recorded clip from ${scenario.camera}, ${scenario.place}`}
           />
         ))}
-        {clip ? null : (
-          <div className="feed__drawn" style={{ height: drawn.height }}>
-            <Scene
-              kind={scenario.scene}
-              pose={state.pose}
-              detection={state.detected ? { label: scenario.detectionLabel, product: scenario.product } : null}
-            />
-          </div>
-        )}
         <span className="feed__flash" ref={flash} />
         {mode ? <span className="feed__mode">{mode}</span> : null}
-        {state.detected && scenario.detection.source === "simulated" ? (
-          <span className="feed__note">Simulated alarm · no detector output in this clip</span>
-        ) : null}
-        {requested ? <span className="feed__request">Agent asked for one more moment</span> : null}
+        {/* Top left, clear of the timestamp the camera burns into the bottom of its picture. */}
+        <div className="feed__notes">
+          {requested ? <span className="feed__request">Agent asked for one more moment</span> : null}
+          {state.detected && scenario.detection.source === "simulated" ? (
+            <span className="feed__note">Simulated alarm · no detector output</span>
+          ) : null}
+        </div>
       </div>
     </div>
   );

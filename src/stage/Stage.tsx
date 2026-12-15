@@ -6,7 +6,6 @@ import type { Director } from "../story/useDirector";
 import { AgentCore, AgentEmblem } from "./AgentCore";
 import { Inbox } from "./Inbox";
 import { STAGE, isWide } from "./layout";
-import { SceneDefs } from "./Scene";
 import { Store } from "./Store";
 import { Wires } from "./Wires";
 
@@ -56,7 +55,6 @@ export function Stage({ director, onOpenCapabilities }: Props) {
 
   return (
     <main className="viewport">
-      <SceneDefs />
       <div
         className="stage"
         data-status={status}
@@ -157,8 +155,8 @@ export function Stage({ director, onOpenCapabilities }: Props) {
                     Start the simulation
                   </button>
                   <span>
-                    Runs by itself through five situations until you pause it. Four use recorded CCTV clips, one is
-                    illustrated. Space pauses, F goes full screen.
+                    Runs by itself through five situations until you pause it. Every one plays a recorded CCTV clip.
+                    Space pauses, F goes full screen.
                   </span>
                 </div>
               </div>

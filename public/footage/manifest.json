@@ -154,5 +154,38 @@
         "time": 3.521
       }
     }
+  },
+  "toiletries": {
+    "file": "toiletries.mp4",
+    "source": "normal1.mp4",
+    "width": 528,
+    "height": 572,
+    "fps": 15.152,
+    "frames": 300,
+    "duration": 19.8,
+    "poster": "toiletries-poster.jpg",
+    "privacy": "tracks",
+    "stills": {
+      "before": {
+        "file": "toiletries-before.jpg",
+        "frame": 30,
+        "time": 2.013
+      },
+      "alert": {
+        "file": "toiletries-alert.jpg",
+        "frame": 60,
+        "time": 3.993
+      },
+      "during": {
+        "file": "toiletries-during.jpg",
+        "frame": 72,
+        "time": 4.785
+      },
+      "after": {
+        "file": "toiletries-after.jpg",
+        "frame": 150,
+        "time": 9.933
+      }
+    }
   }
 }

@@ -19,11 +19,6 @@
   animation-play-state: paused !important;
 }
 
-/* A detection box that has just appeared must stay visible when paused. */
-.stage[data-status="paused"] .detection-box {
-  animation-play-state: running !important;
-}
-
 .stage::after {
   content: "";
   position: absolute;
@@ -164,17 +159,6 @@
   background: var(--red);
 }
 
-.feed--main[data-source="illustrated"] .feed__source {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px #5a6978;
-  color: var(--on-night-soft);
-}
-
-.feed--main[data-source="illustrated"] .feed__source::before {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-
 .feed__name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -216,14 +200,6 @@
   opacity: 1;
 }
 
-.feed__drawn {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
 .feed__flash {
   position: absolute;
   inset: 0;
@@ -232,9 +208,18 @@
   pointer-events: none;
 }
 
+.feed__notes {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
 .feed__mode,
 .feed__note {
-  position: absolute;
   padding: 2px 8px;
   border-radius: 6px;
   background: rgba(6, 10, 14, 0.72);
@@ -244,13 +229,12 @@
 }
 
 .feed__mode {
+  position: absolute;
   right: 8px;
   top: 8px;
 }
 
 .feed__note {
-  left: 8px;
-  bottom: 8px;
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
   border-style: none;
 }
@@ -267,19 +251,8 @@
   box-shadow: 0 0 0 3px var(--signal-bright), 0 0 50px rgba(142, 162, 255, 0.35);
 }
 
-.scene {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.scene text {
-  font-family: var(--text);
-}
-
 .feed__label,
 .feed__request {
-  position: absolute;
   padding: 3px 9px;
   border-radius: 7px;
   background: rgba(6, 10, 14, 0.66);
@@ -289,13 +262,12 @@
 }
 
 .feed__label {
+  position: absolute;
   left: 9px;
   bottom: 9px;
 }
 
 .feed__request {
-  left: 9px;
-  top: 9px;
   background: var(--signal);
   color: #fff;
 }
@@ -330,8 +302,12 @@
   border-radius: 10px;
 }
 
-.feed--side .scene {
-  opacity: 0.7;
+.feed--side img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.82;
 }
 
 .feed--side .feed__label {
@@ -341,97 +317,30 @@
   font-size: 12.5px;
 }
 
+/* The second camera the agent would like to ask does not exist yet: an empty, dashed slot. */
 .feed--side[data-proposed="true"] {
+  background: none;
   box-shadow: none;
   outline: 2.5px dashed var(--on-night);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .feed--side .proposed-tag {
   position: absolute;
-  right: 5px;
-  top: 5px;
-  background: rgba(6, 10, 14, 0.8);
-  font-size: 12px;
+  left: 6px;
+  top: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.feed--side[data-proposed="true"] .feed__label {
+  white-space: nowrap;
 }
 
 @keyframes blink {
   50% {
     opacity: 0.25;
-  }
-}
-
-/* Figures: joints swing between poses. */
-.figure,
-.joint {
-  transition: transform 1.7s cubic-bezier(0.5, 0, 0.2, 1);
-}
-
-.walker {
-  animation: cross 17s linear infinite;
-}
-
-.walker--reverse {
-  animation-name: cross-back;
-}
-
-@keyframes cross {
-  from {
-    transform: translateX(-50px);
-  }
-  to {
-    transform: translateX(370px);
-  }
-}
-
-@keyframes cross-back {
-  from {
-    transform: translateX(370px);
-  }
-  to {
-    transform: translateX(-50px);
-  }
-}
-
-.is-walking .leg-f > .joint,
-.is-walking .arm-b > .joint {
-  animation: swing 0.62s ease-in-out infinite alternate;
-}
-
-.is-walking .leg-b > .joint,
-.is-walking .arm-f > .joint {
-  animation: swing 0.62s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes swing {
-  from {
-    transform: rotate(-24deg);
-  }
-  to {
-    transform: rotate(22deg);
-  }
-}
-
-.detection-box {
-  animation: box-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.feed--main .detection-box rect:first-child {
-  animation: box-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes box-in {
-  from {
-    opacity: 0;
-    transform: scale(1.25);
-  }
-}
-
-@keyframes box-pulse {
-  50% {
-    stroke-opacity: 0.45;
   }
 }
 
@@ -1225,22 +1134,17 @@
   color: var(--ink-soft);
 }
 
+/* A real frame keeps its own shape, so the detector's label is never cropped off. */
 .alert__thumb {
-  height: 112px;
+  max-height: 150px;
   margin-top: 10px;
+  margin-inline: auto;
   overflow: hidden;
   border-radius: 10px;
-}
-
-/* A real frame keeps its own shape, so the detector's label is never cropped off. */
-.alert__thumb--recorded {
-  height: auto;
-  max-height: 150px;
-  margin-inline: auto;
   background: #0b1016;
 }
 
-.alert__thumb--recorded img {
+.alert__thumb img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1349,13 +1253,9 @@
 
 .alert__frames span {
   flex: 1;
-  height: 36px;
+  height: 52px;
   overflow: hidden;
   border-radius: 5px;
-}
-
-.alert__frames[data-source="recorded"] span {
-  height: 52px;
 }
 
 .alert__frames[data-wide="true"] span {
@@ -1630,12 +1530,6 @@
 /* ---------- Reduced motion: keep moving parts in a sensible resting place ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .walker,
-  .walker--reverse {
-    animation: none;
-    transform: translateX(110px);
-  }
-
   .frame__scan {
     display: none;
   }

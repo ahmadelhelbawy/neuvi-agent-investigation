@@ -12,9 +12,6 @@ export const FEED_HEAD = 28;
 /** Wide clips get this much room while the agent is not on the table. */
 export const FEED_SPOTLIGHT = 533;
 
-/** Aspect ratio of the drawn scenes. */
-export const DRAWN_ASPECT = 1.6;
-
 export const AGENT_OPEN = { left: 430, top: 92, width: 760, height: 620 };
 export const AGENT_CLOSED = { left: 680, top: 266, width: 260, height: 260 };
 
@@ -31,7 +28,7 @@ export const GATHER_STAGGER = 0.9;
 export const isWide = (aspect: number) => aspect > 1.4;
 
 /** Rectangle of evidence slot `index` out of `count`, relative to the agent panel. */
-export function slotRect(index: number, count: number, aspect = DRAWN_ASPECT) {
+export function slotRect(index: number, count: number, aspect: number) {
   const inner = AGENT_OPEN.width - FRAME_INSET * 2;
   const width = (inner - FRAME_GAP * (count - 1)) / count;
   return {
