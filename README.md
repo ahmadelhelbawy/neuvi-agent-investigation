@@ -48,6 +48,18 @@ The stage reads left to right: store cameras and the two detection models, the I
 
 [`docs/FOOTAGE.md`](docs/FOOTAGE.md) has each clip's source, what was changed, and the permission questions to settle before showing this outside the company.
 
+## The diagram
+
+A two-page diagram of the same flow, to hand out or drop into a deck: page 1 in plain words for everyone, page 2 for engineers.
+
+- [`docs/diagrams/investigation-agent.pdf`](docs/diagrams/investigation-agent.pdf): both pages, vector, prints on A4 or A3 landscape
+- [`investigation-agent-overview.png`](docs/diagrams/investigation-agent-overview.png) and [`investigation-agent-technical.png`](docs/diagrams/investigation-agent-technical.png): one image per page, for slides
+- [`docs/diagrams/investigation-agent.html`](docs/diagrams/investigation-agent.html): the same two pages as one self-contained file that opens in any browser
+
+![How an alert is investigated](docs/diagrams/investigation-agent-overview.png)
+
+Solid boxes are what Neuvi does today; dashed boxes are proposals. The engineering page restates [`docs/RESEARCH.md`](docs/RESEARCH.md); its timings come from QA-01 replay runs on synthetic clips and are not production service levels. To change the diagram, edit `tools/diagrams/investigation-agent.src.html` and run `npm run diagram`.
+
 ## Built today versus proposed
 
 The simulation follows what the agent does in Neuvi today, as documented in [`docs/RESEARCH.md`](docs/RESEARCH.md):
@@ -88,12 +100,14 @@ public/footage/     The clips the app plays, their evidence frames, and a manife
 shop-robbery/       Source clips as supplied (not served, not redacted; see docs/FOOTAGE.md)
 normal1.mp4         Source clip for the false alarm, as supplied (same caveats)
 tools/footage/      The script that turns source clips into public/footage
+tools/diagrams/     Source of the diagram in docs/diagrams, and the script that renders it
 tests/              Browser tests
 docs/
 ├── ARCHITECTURE.md         How the simulation is put together, and how to add a situation
 ├── FOOTAGE.md              Where each clip came from, what was changed, what is real
 ├── FUTURE_CAPABILITIES.md  Proposed capabilities, with research and sources
 ├── RESEARCH.md             What the agent does in the Neuvi platform today
+├── diagrams/               The diagram: PDF, PNG per page, self-contained HTML
 └── screenshots/
 ```
 

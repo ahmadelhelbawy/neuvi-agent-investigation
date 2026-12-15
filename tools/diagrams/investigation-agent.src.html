@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuvi Investigation Agent: how an alert is investigated</title>
+<!--
+  Source of docs/diagrams/investigation-agent.{html,pdf} and the two PNGs.
+  Edit this file, then run: node tools/diagrams/render.mjs
+  Each page is a fixed 1600 x 1131 canvas (A-series landscape). Boxes are placed
+  by hand; the <svg class="wires"> on each page draws the arrows in the same
+  coordinates. Any element marked data-fit must hold its text; the build fails
+  if one spills.
+-->
+<style>
+/*FONTS*/
+:root {
+  --night: #0e141b; --night-raised: #18222d; --night-line: #2f3d4c; --on-night: #eef2f5; --on-night-soft: #a3b0bd;
+  --table: #f0f3f4; --paper: #ffffff; --ink: #101a24; --ink-soft: #4d5b68; --rule: #cfd7de;
+  --signal: #4263eb; --signal-wash: #e7ecff; --signal-ink: #24389b;
+  --amber: #f2b84b; --amber-ink: #6f4700; --amber-wash: #fbefd3;
+  --green: #35b27d; --green-ink: #0d5a3a; --green-wash: #dcf3e7;
+  --violet: #8f80e6; --violet-ink: #3f3391; --violet-wash: #e9e6fa;
+  --red: #e5484d; --red-ink: #8d1a1f; --red-wash: #fde2e3;
+  --grey: #8a96a3; --grey-ink: #3d4853; --grey-wash: #e5e9ec;
+  --display: "Bricolage Grotesque Variable", "Hanken Grotesk Variable", system-ui, sans-serif;
+  --text: "Hanken Grotesk Variable", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@page { size: 1600px 1131px; margin: 0; }
+* { box-sizing: border-box; }
+html { background: #c9d1d8; }
+body { margin: 0; font-family: var(--text); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, p { margin: 0; }
+.page { position: relative; width: 1600px; height: 1131px; margin: 0 auto; overflow: hidden; background: var(--table); break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@media screen { .page { margin: 24px auto; box-shadow: 0 10px 40px rgba(16, 26, 36, 0.25); } }
+.page > *, .abs { position: absolute; }
+.wires { left: 0; top: 0; width: 1600px; height: 1131px; pointer-events: none; z-index: 2; }
+
+/* Header */
+.brand { left: 56px; top: 40px; display: flex; align-items: center; gap: 10px; font-size: 17px; letter-spacing: 0.01em; }
+.brand b { font-weight: 700; }
+.brand svg { width: 26px; height: 26px; }
+h1 { left: 56px; top: 72px; font: 700 46px/1.1 var(--display); letter-spacing: -0.02em; }
+.lede { left: 56px; top: 132px; width: 1090px; height: 27px; font-size: 18px; line-height: 1.4; color: var(--ink-soft); white-space: nowrap; }
+.legend { left: 1164px; top: 44px; width: 380px; height: 104px; padding: 12px 16px; border-radius: 14px; background: var(--paper); border: 1.5px solid var(--rule); font-size: 14px; }
+.legend strong { display: block; margin-bottom: 8px; font: 700 13px/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.legend span { display: flex; align-items: center; gap: 10px; line-height: 1.75; }
+.legend i { display: inline-block; width: 34px; height: 16px; border-radius: 5px; border: 2px solid var(--ink); }
+.legend i.dashed { border-style: dashed; border-color: var(--grey); }
+
+/* Section labels */
+.lane { font-size: 15.5px; color: var(--ink-soft); white-space: nowrap; }
+.lane b { margin-right: 10px; font: 700 13px/1 var(--text); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); }
+
+/* Boxes */
+.box { border-radius: 14px; background: var(--paper); border: 1.5px solid var(--rule); padding: 14px 16px; overflow: hidden; }
+.box h3 { font: 700 19px/1.2 var(--display); letter-spacing: -0.005em; }
+.box p { margin-top: 6px; font-size: 14.5px; line-height: 1.4; color: var(--ink-soft); }
+.night { background: var(--night); border-color: var(--night); color: var(--on-night); }
+.night p { color: var(--on-night-soft); }
+.agent { border: 2.5px solid var(--signal); }
+.proposed { background: transparent; border: 2px dashed var(--grey); }
+.proposed p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink); }
+.dot { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; }
+.amber { background: var(--amber); } .red { background: var(--red); } .green { background: var(--green); } .violet { background: var(--violet); } .grey { background: var(--grey); } .blue { background: var(--signal); }
+.num { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--signal); color: #fff; font: 700 13.5px/1 var(--text); vertical-align: 2px; }
+
+/* Arrow labels sit on the page colour so the line reads through them. */
+.wl { z-index: 3; transform: translate(-50%, -50%); padding: 1px 7px; background: var(--table); font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-align: center; }
+.wl.on-paper { background: var(--paper); }
+.wl.blue-ink { color: var(--signal-ink); } .wl.red-ink { color: var(--red-ink); }
+
+/* Page 1 specifics */
+.model { display: flex; align-items: baseline; margin-top: 12px; }
+.model div { font-size: 14.5px; line-height: 1.35; color: var(--on-night-soft); }
+.model b { display: block; color: var(--on-night); font-weight: 600; font-size: 15.5px; }
+.inbox-row { left: 14px; width: 349px; border-radius: 10px; padding: 9px 12px; font-size: 14px; line-height: 1.35; overflow: hidden; }
+.inbox-row b { display: block; font-size: 14.5px; }
+.step { background: var(--table); border-color: transparent; padding: 12px 14px; }
+.step h3 { font-size: 18px; }
+.step p { font-size: 14px; }
+.outcome h3, .rule h3 { font: 700 16.5px/1.25 var(--display); }
+.outcome p { font-size: 14px; }
+.rule { padding: 10px 14px; }
+.rule h3 { font-size: 15px; }
+.rule p { margin-top: 3px; font-size: 13px; line-height: 1.35; }
+.foot { left: 56px; width: 1488px; font-size: 11.5px; line-height: 1.4; color: var(--ink-soft); }
+
+/* Page 2 specifics */
+.tech .box { padding: 12px 14px; }
+.tech .box h3 { font-size: 16.5px; }
+.tech .box p, .tech li { font-size: 12.5px; line-height: 1.4; }
+.tech ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.tech li { padding: 4px 0; border-top: 1px solid var(--rule); color: var(--ink-soft); }
+.tech li b { color: var(--ink); font-weight: 600; }
+.tech code, .tech .mono { font-family: var(--mono); font-size: 0.9em; line-height: 1; color: var(--ink); }
+.tech .night code { color: var(--on-night); }
+.lanecard { background: var(--night-raised); border: 1px solid var(--night-line); border-radius: 10px; padding: 10px 12px; overflow: hidden; }
+.lanecard h3 { font: 700 15px/1.2 var(--display); color: var(--on-night); }
+.lanecard p { margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: var(--on-night-soft); }
+.tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font: 600 11.5px/1.4 var(--text); vertical-align: 2px; }
+.tag.ok { background: var(--green-wash); color: var(--green-ink); }
+.tag.blue { background: var(--signal-wash); color: var(--signal-ink); }
+.chip { display: inline-block; margin: 5px 5px 0 0; padding: 3px 9px; border-radius: 7px; background: var(--table); font: 500 12px/1.4 var(--mono); }
+.tstep { background: var(--table); border-color: transparent; padding: 9px 12px !important; }
+.tstep h3 { font-size: 15px !important; }
+.tstep .num { width: 21px; height: 21px; font-size: 12px; margin-right: 7px; vertical-align: 1px; }
+.tstep p { margin-top: 4px; }
+.status { display: inline-block; margin: 6px 6px 0 0; padding: 3px 9px; border-radius: 7px; font: 500 12px/1.4 var(--mono); }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1: FOR EVERYONE ============================ -->
+<section class="page" id="overview" aria-label="How an alert is investigated, in plain words">
+  <svg class="wires" viewBox="0 0 1600 1131" aria-hidden="true">
+    <defs>
+      <marker id="a-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#101a24"/></marker>
+      <marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e5484d"/></marker>
+      <marker id="a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#4263eb"/></marker>
+    </defs>
+    <!-- cameras -> models -->
+    <path d="M316 302H394" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#a-ink)"/>
+    <!-- models -> inbox: every alert -->
+    <path d="M776 283H1162" stroke="#101a24" stroke-width="4" fill="none" marker-end="url(#a-ink)"/>
+    <!-- models -> inbox: armed robbery fast lane -->
+    <path d="M776 359H1162" stroke="#e5484d" stroke-width="4" fill="none" marker-end="url(#a-red)"/>
+    <!-- models -> agent -->
+    <path d="M586 396V450" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#a-blue)"/>
+    <!-- step to step -->
+    <path d="M293 606H319" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#a-blue)"/>
+    <path d="M534 606H560" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#a-blue)"/>
+    <path d="M775 606H801" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#a-blue)"/>
+    <!-- enough? -> gather: the one follow-up -->
+    <path d="M668 690V716H186V692" stroke="#4263eb" stroke-width="2.5" fill="none" stroke-dasharray="1 0" marker-end="url(#a-blue)"/>
+    <!-- agent -> inbox: findings -->
+    <path d="M1040 498H1162" stroke="#4263eb" stroke-width="4" fill="none" marker-end="url(#a-blue)"/>
+    <!-- inbox -> person -->
+    <path d="M1354 568V618" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#a-ink)"/>
+  </svg>
+
+  <div class="brand">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#4263eb" stroke-width="2" stroke-dasharray="14 5"/><circle cx="13" cy="13" r="6.5" fill="none" stroke="#4263eb" stroke-width="2"/><circle cx="13" cy="13" r="2.6" fill="#4263eb"/></svg>
+    <span><b>Neuvi</b> Investigation Agent</span>
+  </div>
+  <h1>How an alert is investigated</h1>
+  <p class="lede" data-fit>A detection model says something happened. The Investigation Agent studies the evidence and tells the store team what it found.</p>
+  <div class="legend">
+    <strong>Page 1 of 2 · For everyone</strong>
+    <span><i></i> Works in Neuvi today</span>
+    <span><i class="dashed"></i> Proposed, not built yet</span>
+  </div>
+
+  <!-- The alert -->
+  <p class="lane" style="left:56px; top:176px;"><b>The alert</b>Goes straight to the store team. It never waits for the agent.</p>
+
+  <div class="box night" data-fit style="left:56px; top:252px; width:260px; height:100px;">
+    <h3>Store cameras</h3>
+    <p>Watch the aisles and the counter all day.</p>
+  </div>
+  <span class="wl" style="left:355px; top:284px;">live video</span>
+
+  <div class="box night" data-fit style="left:396px; top:208px; width:380px; height:188px;">
+    <h3>Detection models</h3>
+    <div class="model"><i class="dot amber"></i><div><b>Neuvi Shoplifting</b>Watches for behaviour that may be an item being hidden.</div></div>
+    <div class="model"><i class="dot red"></i><div><b>Neuvi Armed Robbery</b>Watches for a weapon.</div></div>
+  </div>
+  <span class="wl" style="left:969px; top:263px;">every alert, the moment it is raised</span>
+  <span class="wl red-ink" style="left:969px; top:379px;">Armed Robbery: its own fast lane</span>
+
+  <div class="box" style="left:1164px; top:208px; width:380px; height:360px;">
+    <h3>The store team's Neuvi inbox</h3>
+    <div class="abs inbox-row" data-fit style="top:46px; height:58px; background:var(--amber-wash); color:var(--amber-ink);"><b>The alert</b>A picture, a sound and a push notification.</div>
+    <div class="abs inbox-row" data-fit style="top:112px; height:78px; background:var(--red-wash); color:var(--red-ink);"><b>Armed Robbery alarm</b>The alarm sounds and the emergency response starts at once.</div>
+    <p class="abs" style="left:16px; top:202px; margin:0; font-size:13px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase;">A few seconds later</p>
+    <div class="abs inbox-row" data-fit style="top:230px; height:114px; background:var(--signal-wash); color:var(--signal-ink);"><b>From the Investigation Agent</b>Findings appear next to the alert, as advice, with the frames they rest on. The alert itself is never changed, held back or removed.</div>
+  </div>
+
+  <!-- The investigation -->
+  <p class="lane" style="left:56px; top:420px;"><b>The investigation</b>Runs in the background, after the alert is out.</p>
+  <span class="wl blue-ink" style="left:716px; top:428px;">picks up the same incident</span>
+
+  <div class="box agent" style="left:56px; top:452px; width:984px; height:296px;">
+    <div class="abs" style="left:22px; top:16px; display:flex; align-items:center; gap:10px;">
+      <svg viewBox="0 0 26 26" width="30" height="30" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#4263eb" stroke-width="2" stroke-dasharray="14 5"/><circle cx="13" cy="13" r="6.5" fill="none" stroke="#4263eb" stroke-width="2"/><circle cx="13" cy="13" r="2.6" fill="#4263eb"/></svg>
+      <h3 style="font-size:22px;">Investigation Agent</h3>
+    </div>
+    <p class="abs" data-fit style="right:22px; top:14px; width:470px; height:40px; margin:0; text-align:right; font-size:13.5px;">It sees the frames and nothing else: no store name, no camera name, no detector score. Nothing can bias what it describes.</p>
+  </div>
+
+  <div class="box step" data-fit style="left:80px; top:522px; width:213px; height:168px;">
+    <h3><span class="num">1</span>Gather evidence</h3>
+    <p>Up to four still frames from before, during and after the alert, in order.</p>
+  </div>
+  <div class="box step" data-fit style="left:321px; top:522px; width:213px; height:168px;">
+    <h3><span class="num">2</span>Understand</h3>
+    <p>Describes what each frame shows, in plain words. It never identifies anyone and never accuses.</p>
+  </div>
+  <div class="box step" data-fit style="left:562px; top:522px; width:213px; height:168px;">
+    <h3><span class="num">3</span>Enough?</h3>
+    <p>Checks that the frames can answer the question. Shoplifting needs at least two frames spread over time.</p>
+  </div>
+  <div class="box step" data-fit style="left:803px; top:522px; width:213px; height:168px;">
+    <h3><span class="num">4</span>Report findings</h3>
+    <p>Up to four short observations, each pointing to its frames, plus what it could not see.</p>
+  </div>
+  <span class="wl on-paper blue-ink" style="left:427px; top:716px;">Not enough? It waits for one later moment, looks once more, then stops.</span>
+  <span class="wl blue-ink" style="left:1101px; top:478px;">findings</span>
+  <span class="wl blue-ink" style="left:1101px; top:518px;">advice only</span>
+
+  <div class="box" data-fit style="left:1164px; top:620px; width:380px; height:128px;">
+    <h3>A person decides</h3>
+    <p>Staff confirm or dismiss each incident. Only a manager can ask for police, with a written reason. The agent never does either.</p>
+  </div>
+  <span class="wl" style="left:1426px; top:592px;">the team reviews</span>
+
+  <!-- Outcomes -->
+  <p class="lane" style="left:56px; top:772px;"><b>What the findings can say</b>One of these arrives next to the alert.</p>
+  <div class="box outcome" data-fit style="left:56px; top:802px; width:357px; height:98px;">
+    <h3><i class="dot amber"></i>Supports the alert</h3>
+    <p>The frames show what the alert describes, such as an item going out of view.</p>
+  </div>
+  <div class="box outcome" data-fit style="left:433px; top:802px; width:357px; height:98px;">
+    <h3><i class="dot green"></i>Looks like normal shopping</h3>
+    <p>The frames show an ordinary explanation. The alert stays in the inbox; nothing is filtered.</p>
+  </div>
+  <div class="box outcome" data-fit style="left:810px; top:802px; width:357px; height:98px;">
+    <h3><i class="dot violet"></i>Not enough to tell</h3>
+    <p>The frames cannot settle it. The agent says what it could not see, and a person should look.</p>
+  </div>
+  <div class="box outcome" data-fit style="left:1187px; top:802px; width:357px; height:98px;">
+    <h3><i class="dot grey"></i>No findings</h3>
+    <p>The agent was offline or out of time. The alert arrived as normal, on its own.</p>
+  </div>
+
+  <!-- Rules -->
+  <p class="lane" style="left:56px; top:922px;"><b>Five rules that always hold</b></p>
+  <div class="box rule" data-fit style="left:56px; top:948px; width:284px; height:82px;"><h3>Alerts never wait</h3><p>Every alert goes out the moment a model raises it.</p></div>
+  <div class="box rule" data-fit style="left:357px; top:948px; width:284px; height:82px;"><h3>Armed Robbery is never blocked</h3><p>The agent cannot delay, soften or cancel the alarm.</p></div>
+  <div class="box rule" data-fit style="left:658px; top:948px; width:284px; height:82px;"><h3>Findings are advice</h3><p>It describes and cites frames. People make the call.</p></div>
+  <div class="box rule" data-fit style="left:959px; top:948px; width:284px; height:82px;"><h3>Nothing is filtered</h3><p>No alert is hidden or dropped for a real store.</p></div>
+  <div class="box rule" data-fit style="left:1260px; top:948px; width:284px; height:82px;"><h3>If the agent fails, nothing is lost</h3><p>The alert still arrives, just without findings.</p></div>
+
+  <!-- Proposed -->
+  <p class="abs" style="left:56px; top:1048px; width:150px; font: 700 13px/1.35 var(--text); letter-spacing:0.08em; text-transform:uppercase;">Proposed next, not built yet</p>
+  <div class="box proposed" data-fit style="left:220px; top:1044px; width:319px; height:50px; padding:6px 12px;"><p>A low-priority lane for alerts explained as harmless. Visible and reviewable, never deleted.</p></div>
+  <div class="box proposed" data-fit style="left:553px; top:1044px; width:319px; height:50px; padding:6px 12px;"><p>At step 3: ask for an earlier moment, a close-up of the hands, or a second camera.</p></div>
+  <div class="box proposed" data-fit style="left:886px; top:1044px; width:319px; height:50px; padding:6px 12px;"><p>An urgent call agent that phones the manager, beside the alarm and never in front of it.</p></div>
+  <div class="box proposed" data-fit style="left:1219px; top:1044px; width:325px; height:50px; padding:6px 12px;"><p>Learning from each confirm and dismiss, store by store, in small reversible steps.</p></div>
+
+  <p class="foot" style="top:1104px;">Neuvi Investigation Agent · Today's behaviour and the proposals are listed in full in docs/FUTURE_CAPABILITIES.md. Page 2 shows the same flow for engineers.</p>
+</section>
+
+<!-- ============================ PAGE 2: FOR ENGINEERS ============================ -->
+<section class="page tech" id="technical" aria-label="The alert path and the investigation lane, as implemented">
+  <svg class="wires" viewBox="0 0 1600 1131" aria-hidden="true">
+    <defs>
+      <marker id="b-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#101a24"/></marker>
+      <marker id="b-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e5484d"/></marker>
+      <marker id="b-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#4263eb"/></marker>
+      <marker id="b-small" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#4263eb"/></marker>
+    </defs>
+    <!-- lanes -> storage -->
+    <path d="M316 392H408" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#b-ink)"/>
+    <path d="M316 524H408" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#b-ink)"/>
+    <path d="M316 716H408" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#b-ink)"/>
+    <!-- postgres -> delivery -->
+    <path d="M670 262H762" stroke="#101a24" stroke-width="4" fill="none" marker-end="url(#b-ink)"/>
+    <!-- postgres -> worker, worker -> postgres, object store -> worker -->
+    <path d="M670 452H762" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#b-blue)"/>
+    <path d="M764 506H672" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#b-blue)"/>
+    <path d="M670 640H762" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#b-blue)"/>
+    <!-- delivery -> apps -->
+    <path d="M1270 262H1348" stroke="#101a24" stroke-width="4" fill="none" marker-end="url(#b-ink)"/>
+    <!-- worker -> apps -->
+    <path d="M1270 468H1348" stroke="#4263eb" stroke-width="2.5" fill="none" marker-end="url(#b-blue)"/>
+    <!-- worker steps: down the left column, across, up the right column -->
+    <path d="M896 518V531" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M896 631V644" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M896 744V757" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M1010 807H1023" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M1137 758V745" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M1137 645V632" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <path d="M1137 532V519" stroke="#4263eb" stroke-width="2" fill="none" marker-end="url(#b-small)"/>
+    <!-- assess <-> assessors -->
+    <path d="M1100 858V896" stroke="#4263eb" stroke-width="2.5" fill="none" marker-start="url(#b-blue)" marker-end="url(#b-blue)"/>
+    <!-- apps -> postgres: human review -->
+    <path d="M1447 208V184H540V206" stroke="#101a24" stroke-width="2.5" fill="none" marker-end="url(#b-ink)"/>
+  </svg>
+
+  <div class="brand">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#4263eb" stroke-width="2" stroke-dasharray="14 5"/><circle cx="13" cy="13" r="6.5" fill="none" stroke="#4263eb" stroke-width="2"/><circle cx="13" cy="13" r="2.6" fill="#4263eb"/></svg>
+    <span><b>Neuvi</b> Investigation Agent</span>
+  </div>
+  <h1>Under the hood</h1>
+  <p class="lede" data-fit>The same flow, as implemented in the M3 / QA-01 baseline. Delivery and investigation share the database and nothing else.</p>
+  <div class="legend">
+    <strong>Page 2 of 2 · For engineers</strong>
+    <span><i></i> Implemented (M3 / QA-01)</span>
+    <span><i class="dashed"></i> Proposed (V2+), not built</span>
+  </div>
+  <span class="wl" style="left:990px; top:184px;">human review: <code>Review</code> + <code>AuditLog</code> written in one transaction</span>
+
+  <!-- Detection -->
+  <div class="box night" style="left:56px; top:208px; width:260px; height:542px;">
+    <h3>Detection lanes</h3>
+    <p data-fit style="height:54px;">Store connector streams cameras to the ingest endpoint (about 2 ms mean per frame).</p>
+    <div class="abs lanecard" data-fit style="left:12px; top:104px; width:234px; height:176px;">
+      <h3><i class="dot amber"></i>Shoplifting · 24 FPS</h3>
+      <p>Person detector, tracker and a sequence model over 60 frames. A <code>DecisionEngine</code> (vote, score threshold, 90 s cooldown) opens a <code>Case</code>. Evidence keeps rolling for 5 s of post-context.</p>
+    </div>
+    <div class="abs lanecard" data-fit style="left:12px; top:292px; width:234px; height:176px;">
+      <h3><i class="dot red"></i>Armed Robbery · 12 FPS</h3>
+      <p>Weapon detector on the full frame and on tiles. A trigger with up to 4 pre and 3 post frames goes through a durable outbox and opens a provisional <code>Case</code>.</p>
+    </div>
+    <p class="abs" data-fit style="left:14px; top:480px; width:232px; height:54px; margin:0;">Both lanes save clean stills (<code>keyframe.jpg</code>, <code>context-NN.jpg</code>) and clips.</p>
+  </div>
+  <span class="wl" style="left:362px; top:374px;">Case</span>
+  <span class="wl" style="left:362px; top:506px;">Case</span>
+  <span class="wl" style="left:362px; top:698px;">media</span>
+
+  <!-- System of record -->
+  <div class="box" data-fit style="left:410px; top:208px; width:260px; height:332px;">
+    <h3>PostgreSQL</h3>
+    <ul>
+      <li><b>Incident</b> · the Case and its status</li>
+      <li><b>Evidence</b> · manifest, SHA-256 per file, <code>version</code>, <code>collection_state</code></li>
+      <li><b>Job, InvestigationRun</b> · lease, deadline, reserved calls</li>
+      <li><b>InvestigationFinding</b> · observations, citations, limits</li>
+      <li><b>Review</b> · the human decision</li>
+      <li><b>AuditLog</b> · append-only, incl. policy mode changes</li>
+    </ul>
+  </div>
+  <div class="box" data-fit style="left:410px; top:560px; width:260px; height:190px;">
+    <h3>Object store</h3>
+    <ul>
+      <li><b>Read by the agent:</b> clean JPEG stills owned by the Case, by bounded range reads</li>
+      <li><b>Never sent to the agent:</b> video clips and annotated frames</li>
+    </ul>
+  </div>
+  <span class="wl" style="left:716px; top:242px;">case_created</span>
+  <span class="wl" style="left:716px; top:282px;">at once</span>
+  <span class="wl blue-ink" style="left:716px; top:434px;">poll, 250 ms</span>
+  <span class="wl blue-ink" style="left:716px; top:524px;">fenced writes</span>
+  <span class="wl blue-ink" style="left:716px; top:622px;">range reads</span>
+
+  <!-- Operational delivery -->
+  <div class="box" data-fit style="left:764px; top:208px; width:506px; height:108px; border-color:var(--ink); border-width:2px;">
+    <h3>Operational delivery <span class="tag ok">no dependency on the worker</span></h3>
+    <div>
+      <span class="chip">CaseEventBroker → SSE</span><span class="chip">Web Push</span><span class="chip" style="background:var(--red-wash); color:var(--red-ink);">AR ladder · own pool</span>
+    </div>
+    <p>Case admission to broker: 84–168 ms across QA-01 replay runs.</p>
+  </div>
+  <span class="wl" style="left:1310px; top:242px;">SSE, push</span>
+
+  <!-- Investigation worker -->
+  <div class="box agent" style="left:764px; top:340px; width:506px; height:540px;">
+    <h3>InvestigationWorker <span class="tag blue">advisory, background</span></h3>
+    <p data-fit style="height:36px; margin-top:4px;">Single slot under a session advisory lock · 20 s job lease · Case deadline 10 s (16 s for lab Shoplifting, to cover the 5 s post-context).</p>
+  </div>
+  <div class="box tstep" data-fit style="left:784px; top:420px; width:225px; height:97px;"><h3><span class="num">1</span>Discover</h3><p>Eligible, unreviewed Cases. Caps: 8 runs per store, 32 global; overflow settles <code>overloaded</code>.</p></div>
+  <div class="box tstep" data-fit style="left:784px; top:533px; width:225px; height:97px;"><h3><span class="num">2</span>Select and verify</h3><p>JPEG stills only: ≤3 first pass, ≤4 total, ≤2 MiB. Each checked against its SHA-256.</p></div>
+  <div class="box tstep" data-fit style="left:784px; top:646px; width:225px; height:97px;"><h3><span class="num">3</span>Park once</h3><p>Post-context not saved, or too little evidence: <code>waiting_for_evidence</code>. One resume only.</p></div>
+  <div class="box tstep" data-fit style="left:784px; top:759px; width:225px; height:97px;"><h3><span class="num">4</span>Reserve the call</h3><p>One transaction checks lease, deadline, budget and circuit, then marks the call started.</p></div>
+  <div class="box tstep" data-fit style="left:1025px; top:759px; width:225px; height:97px;"><h3><span class="num">5</span>Assess</h3><p>Metadata stripped. The model gets <code>F1..F4</code> and <code>offset_ms</code> only. No retries, hard timeout.</p></div>
+  <div class="box tstep" data-fit style="left:1025px; top:646px; width:225px; height:97px;"><h3><span class="num">6</span>Validate</h3><p>Strict schema: ≤4 observations, each citing 1–4 frames. Guardrails reject identity, accusation, all-clear.</p></div>
+  <div class="box tstep" data-fit style="left:1025px; top:533px; width:225px; height:97px;"><h3><span class="num">7</span>Fenced write</h3><p>Stored only if lease and deadline hold, evidence is unchanged and no human has reviewed.</p></div>
+  <div class="box tstep" data-fit style="left:1025px; top:420px; width:225px; height:97px;"><h3><span class="num">8</span>Notify</h3><p>Emits <code>investigation_updated</code>: a view refresh. It never edits the Case or the alert.</p></div>
+  <span class="wl blue-ink" style="left:1310px; top:448px;">refresh</span>
+  <span class="wl blue-ink" style="left:1186px; top:889px;">stills out, JSON back</span>
+
+  <!-- Apps -->
+  <div class="box" style="left:1350px; top:208px; width:194px; height:672px;">
+    <h3>Neuvi apps</h3>
+    <div class="abs" data-fit style="left:12px; top:42px; width:168px; height:104px; padding:8px 10px; border-radius:9px; background:var(--amber-wash); color:var(--amber-ink); font-size:12.5px; line-height:1.4;"><b style="display:block;">Alert</b>Banner, alarm audio and push. For Armed Robbery, a provisional alarm at once.</div>
+    <div class="abs" data-fit style="left:12px; top:204px; width:168px; height:140px; padding:8px 10px; border-radius:9px; background:var(--signal-wash); color:var(--signal-ink); font-size:12.5px; line-height:1.4;"><b style="display:block;">Advisory card</b>Observations, cited frames and limits, shown apart from the detector signal. No score, no verdict of guilt.</div>
+    <div class="abs" data-fit style="left:12px; top:392px; width:168px; height:266px; padding:8px 10px; border-radius:9px; background:var(--table); font-size:12.5px; line-height:1.4; color:var(--ink-soft);"><b style="display:block; color:var(--ink);">Human authority</b>A reviewer sets confirmed, false positive, dismissed or needs review.<br><br>A police request is a separate action: manager only, with a written reason.<br><br>A review pre-empts findings still in flight: they are withheld.</div>
+  </div>
+
+  <!-- Run status -->
+  <div class="box" data-fit style="left:56px; top:770px; width:614px; height:110px;">
+    <h3>Run status <span class="tag blue">GET /incidents/{alert_id}/investigation · schema_version 1</span></h3>
+    <div>
+      <span class="status" style="background:var(--grey-wash);">not_scheduled</span><span class="status" style="background:var(--grey-wash);">queued</span><span class="status" style="background:var(--signal-wash);">running</span><span class="status" style="background:var(--signal-wash);">waiting_for_evidence</span><span class="status" style="background:var(--green-wash);">findings_available</span><span class="status" style="background:var(--violet-wash);">inconclusive</span><span class="status" style="background:var(--grey-wash);">unavailable</span>
+    </div>
+  </div>
+
+  <!-- Explanations -->
+  <div class="box" data-fit style="left:56px; top:898px; width:357px; height:122px;">
+    <h3><i class="dot red"></i>Armed Robbery protections</h3>
+    <p>The response ladder starts at Case creation on its own worker pool. External paid models are blocked; one frame is enough; <code>lab_filter</code> is rejected with 422.</p>
+  </div>
+  <div class="box" data-fit style="left:433px; top:898px; width:357px; height:122px;">
+    <h3>Policy: shadow only</h3>
+    <p>The operational decision is always <code>deliver</code>. In <code>shadow</code> mode the worker only logs <code>would_suppress</code>, for a Shoplifting run that is semantic, <code>benign_supported</code> and cites ≥2 frames.</p>
+  </div>
+  <div class="box" data-fit style="left:810px; top:898px; width:357px; height:122px;">
+    <h3>Assessors</h3>
+    <p><b>Semantic:</b> a vision model, enabled per store, capped by calls and spend. <b>Coverage:</b> local and offline; checks integrity and time span, and makes no visual claim.</p>
+  </div>
+  <div class="box" data-fit style="left:1187px; top:898px; width:357px; height:122px;">
+    <h3>When a provider fails</h3>
+    <p>No retries. The circuit opens for 60 s on a 429 or three failures, then allows one probe. Outcome: coverage fallback or <code>unavailable</code>. A crash mid-call is never billed twice.</p>
+  </div>
+
+  <!-- Proposed -->
+  <p class="abs" style="left:56px; top:1038px; width:150px; font: 700 13px/1.35 var(--text); letter-spacing:0.08em; text-transform:uppercase;">Proposed V2+, not built</p>
+  <div class="box proposed" data-fit style="left:220px; top:1032px; width:254px; height:54px; padding:6px 10px;"><p>Collector protocol: earlier or later frames, other cameras, ROI crops.</p></div>
+  <div class="box proposed" data-fit style="left:486px; top:1032px; width:254px; height:54px; padding:6px 10px;"><p>Low-priority lane per store, after shadow measurement. Never a silent delete.</p></div>
+  <div class="box proposed" data-fit style="left:752px; top:1032px; width:254px; height:54px; padding:6px 10px;"><p>Till (POS) events as evidence, and a local vision-model tier.</p></div>
+  <div class="box proposed" data-fit style="left:1018px; top:1032px; width:254px; height:54px; padding:6px 10px;"><p>Link each <code>Review</code> to the run and revision the reviewer saw.</p></div>
+  <div class="box proposed" data-fit style="left:1284px; top:1032px; width:260px; height:54px; padding:6px 10px;"><p>Behaviour-only incident memory and a <code>case_trace</code> per finding.</p></div>
+
+  <p class="foot" style="top:1096px;">Source: docs/RESEARCH.md §2 and §4, a read-only reading of the platform's M3 / QA-01 code and acceptance reports. Timings come from QA-01 replay runs on synthetic clips; they are not production service levels. Semantic assessment in those runs took about 4–6 s.</p>
+</section>
+
+</body>
+</html>
