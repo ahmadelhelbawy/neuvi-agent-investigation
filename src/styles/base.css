@@ -1,0 +1,172 @@
+:root {
+  /* The dark of raw footage and the quiet store. */
+  --night: #0e141b;
+  --night-raised: #161f29;
+  --night-line: #2a3644;
+  --on-night: #eef2f5;
+  --on-night-soft: #9aa8b6;
+
+  /* The light table: where evidence is understood and delivered. */
+  --table: #f0f3f4;
+  --paper: #ffffff;
+  --ink: #101a24;
+  --ink-soft: #4d5b68;
+  --rule: #d3dae0;
+
+  /* The agent's own colour. Used for nothing else. */
+  --signal: #4263eb;
+  --signal-bright: #8ea2ff;
+
+  /* One colour per outcome. */
+  --amber: #f2b84b;
+  --amber-ink: #6f4700;
+  --amber-wash: #fbefd3;
+  --green: #35b27d;
+  --green-ink: #0d5a3a;
+  --green-wash: #dcf3e7;
+  --violet: #8f80e6;
+  --violet-ink: #3f3391;
+  --violet-wash: #e9e6fa;
+  --red: #ff5a5f;
+  --red-ink: #8d1a1f;
+  --red-wash: #fde2e3;
+  --grey: #8a96a3;
+  --grey-ink: #3d4853;
+  --grey-wash: #e5e9ec;
+
+  --display: "Bricolage Grotesque Variable", "Hanken Grotesk Variable", system-ui, sans-serif;
+  --text: "Hanken Grotesk Variable", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--on-night);
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--signal-bright);
+  outline-offset: 3px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--signal-bright);
+}
+
+.brand p {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--on-night);
+}
+
+.brand strong {
+  font-weight: 800;
+}
+
+.emblem__orbit {
+  stroke: currentColor;
+  transform-origin: 32px 32px;
+  animation: orbit 24s linear infinite;
+}
+
+.emblem.is-working .emblem__orbit {
+  animation-duration: 5s;
+}
+
+.emblem__iris {
+  transform-origin: 32px 32px;
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(0.82);
+  }
+}
+
+/* Dashed means proposed, everywhere in the product. */
+.proposed-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1.5px dashed currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.legend__solid,
+.legend__dashed {
+  display: inline-block;
+  width: 26px;
+  height: 14px;
+  border-radius: 4px;
+  border: 2px solid currentColor;
+  vertical-align: -2px;
+  margin-right: 8px;
+}
+
+.legend__dashed {
+  border-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

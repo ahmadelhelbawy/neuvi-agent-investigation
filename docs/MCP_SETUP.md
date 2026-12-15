@@ -1,6 +1,6 @@
-# MCP Setup — Neuvi Investigation Studio
+# MCP Setup — Neuvi Investigation Agent
 
-Neuvi Investigation Studio uses **project-scoped** Model Context Protocol (MCP) configurations so browser verification, Chrome DevTools diagnostics, and live official documentation retrieval work consistently across Antigravity, Codex, and MCP-compatible clients without mutating global machine settings.
+Neuvi Investigation Agent uses **project-scoped** Model Context Protocol (MCP) configurations so browser verification, Chrome DevTools diagnostics, and live official documentation retrieval work consistently across Antigravity, Codex, and MCP-compatible clients without mutating global machine settings.
 
 ## Configured Servers
 

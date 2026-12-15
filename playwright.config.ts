@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
+
+// Use a system or pre-installed Chromium when one exists; otherwise Playwright's own.
+const executablePath = [process.env.PW_CHROMIUM, "/usr/bin/google-chrome", "/opt/pw-browsers/chromium"].find(
+  (path) => path && existsSync(path),
+);
 
 export default defineConfig({
   testDir: "./tests",
@@ -8,7 +14,7 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     headless: true,
     launchOptions: {
-      executablePath: "/usr/bin/google-chrome",
+      executablePath,
       args: ["--disable-gpu", "--no-sandbox"],
     },
     viewport: { width: 1440, height: 900 },

@@ -3,13 +3,13 @@ name: deterministic-simulation
 description: >-
   Guides deterministic simulation engine design, seeded PRNGs, discrete-event clocks,
   replayable investigation scenarios, and synthetic fixture boundaries for Neuvi
-  Investigation Studio. Use when designing, implementing, or testing scenario playback,
+  the Investigation Agent simulation. Use when designing, implementing, or testing scenario playback,
   event generation, confidence modeling, or simulation state reducers.
 ---
 
-# Deterministic Simulation — Neuvi Investigation Studio
+# Deterministic Simulation — Neuvi Investigation Agent
 
-Investigation Studio relies on deterministic, reproducible simulations so analysts, tests, and reviewers observe bit-for-bit identical timelines, graphs, and evidence sequences for any given scenario seed and input log.
+the Investigation Agent simulation relies on deterministic, reproducible simulations so analysts, tests, and reviewers observe bit-for-bit identical timelines, graphs, and evidence sequences for any given scenario seed and input log.
 
 ## Non-Negotiable Determinism Invariants
 

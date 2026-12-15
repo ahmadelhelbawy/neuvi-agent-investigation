@@ -2,12 +2,12 @@
 name: software-architecture
 description: >-
   Guides modular software architecture, domain boundaries, state separation, and ADR
-  documentation for Neuvi Investigation Studio. Use when planning system structure,
+  documentation for Neuvi Investigation Agent. Use when planning system structure,
   defining module boundaries, separating pure simulation logic from UI layers, or
   recording architectural decisions.
 ---
 
-# Software Architecture — Neuvi Investigation Studio
+# Software Architecture — Neuvi Investigation Agent
 
 Use this skill when establishing or reviewing system structure, module boundaries, data flow, or Architectural Decision Records (ADRs).
 
@@ -32,7 +32,7 @@ ui/ (React views, React Flow canvas, design-system primitives)
 ## Read-Only Platform Boundary
 
 - `/home/helbawi/projects/neuvi-platform/` is a read-only reference repository.
-- Never import source files across repository boundaries or couple Studio builds to production backend services, Docker containers, credentials, or model weights.
+- Never import source files across repository boundaries or couple simulation builds to production backend services, Docker containers, credentials, or model weights.
 - When mirroring Neuvi domain concepts (store-scoped alerts, camera feeds, temporal reasoning, human-only final decisions), codify them as explicit local TypeScript contracts in Studio.
 
 ## Decision Hygiene (ADRs)

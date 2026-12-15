@@ -1,0 +1,191 @@
+{
+  "freezer": {
+    "file": "freezer.mp4",
+    "source": "shoplifting0091.mp4",
+    "width": 530,
+    "height": 584,
+    "fps": 30,
+    "frames": 204,
+    "duration": 6.8,
+    "poster": "freezer-poster.jpg",
+    "privacy": "detector-box",
+    "stills": {
+      "before": {
+        "file": "freezer-before.jpg",
+        "frame": 22,
+        "time": 0.75
+      },
+      "during": {
+        "file": "freezer-during.jpg",
+        "frame": 88,
+        "time": 2.95
+      },
+      "after": {
+        "file": "freezer-after.jpg",
+        "frame": 138,
+        "time": 4.617
+      },
+      "alert": {
+        "file": "freezer-alert.jpg",
+        "frame": 82,
+        "time": 2.75
+      }
+    },
+    "detectorOverlay": [
+      {
+        "frame": 0,
+        "time": 0.0,
+        "overlay": "amber"
+      },
+      {
+        "frame": 80,
+        "time": 2.667,
+        "overlay": "red"
+      },
+      {
+        "frame": 179,
+        "time": 5.967,
+        "overlay": null
+      }
+    ]
+  },
+  "sweets": {
+    "file": "sweets.mp4",
+    "source": "shoplifting0001.mp4",
+    "width": 524,
+    "height": 522,
+    "fps": 30,
+    "frames": 380,
+    "duration": 12.667,
+    "poster": "sweets-poster.jpg",
+    "privacy": "detector-box",
+    "stills": {
+      "before": {
+        "file": "sweets-before.jpg",
+        "frame": 60,
+        "time": 2.017
+      },
+      "during": {
+        "file": "sweets-during.jpg",
+        "frame": 190,
+        "time": 6.35
+      },
+      "after": {
+        "file": "sweets-after.jpg",
+        "frame": 250,
+        "time": 8.35
+      },
+      "extra": {
+        "file": "sweets-extra.jpg",
+        "frame": 345,
+        "time": 11.517
+      },
+      "alert": {
+        "file": "sweets-alert.jpg",
+        "frame": 187,
+        "time": 6.25
+      }
+    },
+    "detectorOverlay": [
+      {
+        "frame": 0,
+        "time": 0.0,
+        "overlay": "amber"
+      },
+      {
+        "frame": 186,
+        "time": 6.2,
+        "overlay": "red"
+      },
+      {
+        "frame": 336,
+        "time": 11.2,
+        "overlay": "amber"
+      }
+    ]
+  },
+  "counter-day": {
+    "file": "counter-day.mp4",
+    "source": "robbery2.mp4",
+    "width": 960,
+    "height": 540,
+    "fps": 24,
+    "frames": 240,
+    "duration": 10.0,
+    "poster": "counter-day-poster.jpg",
+    "privacy": "tracks",
+    "stills": {
+      "before": {
+        "file": "counter-day-before.jpg",
+        "frame": 20,
+        "time": 0.854
+      },
+      "during": {
+        "file": "counter-day-during.jpg",
+        "frame": 72,
+        "time": 3.021
+      },
+      "after": {
+        "file": "counter-day-after.jpg",
+        "frame": 122,
+        "time": 5.104
+      },
+      "alert": {
+        "file": "counter-day-alert.jpg",
+        "frame": 44,
+        "time": 1.854
+      }
+    }
+  },
+  "counter-night": {
+    "file": "counter-night.mp4",
+    "source": "rpbbery1.mp4",
+    "width": 960,
+    "height": 540,
+    "fps": 24,
+    "frames": 240,
+    "duration": 10.0,
+    "poster": "counter-night-poster.jpg",
+    "privacy": "none",
+    "stills": {
+      "alert": {
+        "file": "counter-night-alert.jpg",
+        "frame": 84,
+        "time": 3.521
+      }
+    }
+  },
+  "toiletries": {
+    "file": "toiletries.mp4",
+    "source": "normal1.mp4",
+    "width": 528,
+    "height": 572,
+    "fps": 15.152,
+    "frames": 300,
+    "duration": 19.8,
+    "poster": "toiletries-poster.jpg",
+    "privacy": "tracks",
+    "stills": {
+      "before": {
+        "file": "toiletries-before.jpg",
+        "frame": 30,
+        "time": 2.013
+      },
+      "alert": {
+        "file": "toiletries-alert.jpg",
+        "frame": 60,
+        "time": 3.993
+      },
+      "during": {
+        "file": "toiletries-during.jpg",
+        "frame": 72,
+        "time": 4.785
+      },
+      "after": {
+        "file": "toiletries-after.jpg",
+        "frame": 150,
+        "time": 9.933
+      }
+    }
+  }
+}

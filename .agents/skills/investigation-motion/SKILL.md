@@ -2,11 +2,11 @@
 name: investigation-motion
 description: >-
   Guides purposeful, GPU-composited, reduced-motion-safe animation and transition
-  design for Neuvi Investigation Studio. Use when implementing panel transitions,
+  design for Neuvi Investigation Agent. Use when implementing panel transitions,
   timeline playback interpolation, graph focus choreography, or alert state feedback.
 ---
 
-# Investigation Motion — Neuvi Investigation Studio
+# Investigation Motion — Neuvi Investigation Agent
 
 Motion in a security investigation workbench exists solely to preserve spatial orientation, clarify state transitions, and trace causal/temporal relationships. Never add decorative bounce, ambient shimmer, or staggered page-entrance theater.
 

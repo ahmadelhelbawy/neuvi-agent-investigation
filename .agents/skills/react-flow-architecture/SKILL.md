@@ -4,10 +4,10 @@ description: >-
   Guides React Flow (@xyflow/react) architecture for interactive investigation graphs,
   entity-event-evidence canvases, custom memoized nodes/edges, deterministic layouts,
   and performance/accessibility optimization. Use when planning, building, or debugging
-  node-graph canvases in Neuvi Investigation Studio.
+  node-graph canvases in Neuvi Investigation Agent.
 ---
 
-# React Flow Architecture — Neuvi Investigation Studio
+# React Flow Architecture — Neuvi Investigation Agent
 
 Use this skill for all `@xyflow/react` investigation graph design, node/edge architecture, layout computation, and canvas performance.
 

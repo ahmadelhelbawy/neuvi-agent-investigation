@@ -2,14 +2,14 @@
 name: design-systems
 description: >-
   Guides design token architecture, semantic styling, accessible reusable component
-  primitives, density modes, and variant discipline for Neuvi Investigation Studio.
+  primitives, density modes, and variant discipline for Neuvi Investigation Agent.
   Use when creating or evolving tokens, shared UI primitives, badges, panels, toolbars,
   or inspecting CSS cascade consistency.
 ---
 
-# Design Systems — Neuvi Investigation Studio
+# Design Systems — Neuvi Investigation Agent
 
-Build a token-driven, accessible component system so every surface in Investigation Studio shares exact visual semantics and interaction contracts.
+Build a token-driven, accessible component system so every surface in the Investigation Agent simulation shares exact visual semantics and interaction contracts.
 
 ## Token Architecture
 

@@ -57,3 +57,7 @@ Thumbs.db
 .agents/tmp/
 graphify-out/
 _baselines/
+
+# Footage review sheets written by tools/footage/prepare_footage.py <clip>
+footage-review-*.jpg
+__pycache__/
