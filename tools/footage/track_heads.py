@@ -2,8 +2,9 @@
 """Find the heads to hide in a clip that has no detector box to follow.
 
 Writes tools/footage/tracks/<name>.json: for every frame, a list of
-[centre x, centre y, radius] in source pixels. prepare_footage.py turns those
-into mosaics. The result is checked into the repository, so this script only
+[centre x, centre y, radius], in the pixels prepare_footage.py hides heads in
+(source pixels, or output pixels for a clip marked `geometry_first`).
+prepare_footage.py turns those into mosaics. The result is checked into the repository, so this script only
 has to run again when a source clip changes.
 
 Two passes, because one model alone misses people in wide CCTV shots:
@@ -14,7 +15,8 @@ Two passes, because one model alone misses people in wide CCTV shots:
     moving track.
 
 Usage:
-    python3 tools/footage/track_heads.py <models dir>
+    python3 tools/footage/track_heads.py <models dir>               # every clip
+    python3 tools/footage/track_heads.py <models dir> toiletries    # one clip
 
 Needs: mediapipe, opencv-python-headless, and two MediaPipe model files
 (pose_landmarker_heavy.task, blaze_face_short_range.tflite) in <models dir>.
@@ -31,7 +33,8 @@ import numpy as np
 from mediapipe.tasks import python as tasks
 from mediapipe.tasks.python import vision
 
-ROOT = Path(__file__).resolve().parents[2]
+from prepare_footage import CLIPS as PREPARED, read_frames
+
 TRACKS = Path(__file__).resolve().parent / "tracks"
 
 CLIPS = {
@@ -52,17 +55,15 @@ CLIPS = {
         "face_max_radius": 48,
         "raw": True,
     },
+    # One shopper, small in the frame and seen from above. The pose model
+    # finds the head in every frame; no second pass is needed.
+    "toiletries": {
+        "source": "normal1.mp4",
+        "pose_region": (0, 0, 528, 572),
+        "min_radius": 18,
+        "smooth": 2,
+    },
 }
-
-
-def frames_of(path: Path):
-    capture = cv2.VideoCapture(str(path))
-    while True:
-        ok, frame = capture.read()
-        if not ok:
-            break
-        yield frame
-    capture.release()
 
 
 def as_image(bgr: np.ndarray) -> mp.Image:
@@ -128,8 +129,11 @@ def main() -> None:
         running_mode=vision.RunningMode.IMAGE, min_detection_confidence=0.5))
 
     TRACKS.mkdir(exist_ok=True)
-    for name, spec in CLIPS.items():
-        frames = list(frames_of(ROOT / "shop-robbery" / spec["source"]))
+    wanted = [arg for arg in sys.argv[2:] if arg in CLIPS] or list(CLIPS)
+    for name in wanted:
+        spec = CLIPS[name]
+        # The same frames prepare_footage.py will hide heads in.
+        frames = read_frames(PREPARED[name])
         if spec.get("raw"):
             raw = [small_faces(faces, frame, spec["face_region"], spec["face_max_radius"], upscale=4) for frame in frames]
             (TRACKS / f"{name}.json").write_text(json.dumps([[[round(v, 1) for v in f] for f in fs] for fs in raw]))
@@ -139,13 +143,23 @@ def main() -> None:
         main_head, loose = [], []
         for frame in frames:
             head = head_from_pose(pose, frame[py0:py1, px0:px1])
-            main_head.append([head[0] + px0, head[1] + py0, head[2] * 1.15] if head else None)
-            loose.append(small_faces(faces, frame, spec["face_region"], spec["face_max_radius"]))
+            radius = max(head[2] * 1.15, spec.get("min_radius", 0)) if head else 0
+            main_head.append([head[0] + px0, head[1] + py0, radius] if head else None)
+            loose.append(small_faces(faces, frame, spec["face_region"], spec["face_max_radius"]) if "face_region" in spec else [])
 
         # Fill short gaps in the main track by holding the last position.
         for index in range(1, len(main_head)):
             if main_head[index] is None:
                 main_head[index] = main_head[index - 1]
+
+        # A median over neighbouring frames keeps the mosaic from jittering.
+        reach = spec.get("smooth", 0)
+        if reach:
+            found = [head for head in main_head if head]
+            main_head = [
+                [float(np.median([h[k] for h in main_head[max(0, i - reach): i + reach + 1] if h])) for k in range(3)] if head else None
+                for i, head in enumerate(main_head)
+            ] if found else main_head
 
         out: list[list] = [[head] if head else [] for head in main_head]
         kept = 0

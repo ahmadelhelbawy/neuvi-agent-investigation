@@ -70,6 +70,34 @@ CLIPS = {
         "privacy": {"mode": "none"},
         "stills": {"alert": 84},
     },
+    "toiletries": {
+        # Supplied separately, in the repository root: a shopper takes a
+        # bottle from a high shelf and reads its label. No detector output.
+        "source": "normal1.mp4",
+        "source_dir": ".",
+        # The camera records a frame every 66 ms.
+        "fps": 500 / 33,
+        "fps_arg": "500/33",
+        # A 4K frame is too large to hold 358 of in memory, so this clip is
+        # trimmed, cropped and scaled as it is decoded. Its head track and its
+        # still numbers are therefore in output pixels and output frames.
+        # Frames: from the shopper stepping into view to the end of the clip.
+        "window": (51, 351),
+        # Left half of the frame: the aisle and the camera's own timestamp. A
+        # passer-by at the right edge is outside it.
+        "crop": (0, 288, 1728, 2160),
+        "scale": (528, 572),
+        "geometry_first": True,
+        # Densely stocked shelves cost a lot of bits in every keyframe, and
+        # the camera barely moves: one keyframe a second keeps the file small.
+        "keyframe_every": 15,
+        "crf": 23,
+        # The default still quality leaves JPEG noise on the shelves that shows
+        # up when a still is compared with its video frame.
+        "still_quality": 1,
+        "privacy": {"mode": "tracks", "tracks": "toiletries.json"},
+        "stills": {"before": 30, "alert": 60, "during": 72, "after": 150},
+    },
 }
 
 
@@ -77,14 +105,32 @@ CLIPS = {
 LABEL_HEIGHT = 30
 
 
-def read_frames(path: Path) -> list[np.ndarray]:
-    capture = cv2.VideoCapture(str(path))
-    frames = []
-    while True:
+def source_path(spec: dict) -> Path:
+    return (ROOT / spec["source_dir"] if "source_dir" in spec else SOURCE) / spec["source"]
+
+
+def shape(frame: np.ndarray, spec: dict) -> np.ndarray:
+    """Crop, then scale, as the clip's entry asks."""
+    if "crop" in spec:
+        x0, y0, x1, y1 = spec["crop"]
+        frame = np.ascontiguousarray(frame[y0:y1, x0:x1])
+    if "scale" in spec:
+        frame = cv2.resize(frame, spec["scale"], interpolation=cv2.INTER_AREA)
+    return frame
+
+
+def read_frames(spec: dict) -> list[np.ndarray]:
+    """Decode a clip's source frames, shaped on the way in when the entry says `geometry_first`."""
+    capture = cv2.VideoCapture(str(source_path(spec)))
+    first, last = spec.get("window", (0, 10**9))
+    frames, index = [], 0
+    while index < last:
         ok, frame = capture.read()
         if not ok:
             break
-        frames.append(frame)
+        if index >= first:
+            frames.append(shape(frame, spec) if spec.get("geometry_first") else frame)
+        index += 1
     capture.release()
     return frames
 
@@ -248,12 +294,13 @@ def hide_by_tracks(frames: list[np.ndarray], spec: dict) -> dict:
     return {}
 
 
-def encode(frames: list[np.ndarray], fps: int, path: Path) -> None:
+def encode(frames: list[np.ndarray], fps: float, spec: dict, path: Path) -> None:
     height, width = frames[0].shape[:2]
     command = [
         "ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{width}x{height}",
-        "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "21",
-        "-pix_fmt", "yuv420p", "-g", str(fps // 3), "-movflags", "+faststart", str(path),
+        "-r", spec.get("fps_arg", str(fps)), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow",
+        "-crf", str(spec.get("crf", 21)), "-pix_fmt", "yuv420p",
+        "-g", str(spec.get("keyframe_every", int(fps) // 3)), "-movflags", "+faststart", str(path),
     ]
     process = subprocess.Popen(command, stdin=subprocess.PIPE)
     for frame in frames:
@@ -263,10 +310,10 @@ def encode(frames: list[np.ndarray], fps: int, path: Path) -> None:
         raise SystemExit(f"ffmpeg failed for {path}")
 
 
-def still(video: Path, frame: int, fps: int, path: Path) -> None:
+def still(video: Path, frame: int, path: Path, quality: int = 3) -> None:
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vf", f"select=eq(n\\,{frame})", "-frames:v", "1",
-         "-q:v", "3", str(path)],
+         "-q:v", str(quality), str(path)],
         check=True,
     )
 
@@ -274,35 +321,35 @@ def still(video: Path, frame: int, fps: int, path: Path) -> None:
 def prepare(name: str, review: bool = False) -> dict:
     spec = CLIPS[name]
     fps = spec["fps"]
-    frames = read_frames(SOURCE / spec["source"])
+    frames = read_frames(spec)
     info: dict = {}
     privacy = spec["privacy"]
     if privacy["mode"] == "detector-box":
         info = hide_by_detector_box(frames, privacy)
     elif privacy["mode"] == "tracks":
         info = hide_by_tracks(frames, privacy)
-    crop_x, crop_y = 0, 0
-    if "crop" in spec:
-        crop_x, crop_y, x1, y1 = spec["crop"]
-        frames = [np.ascontiguousarray(frame[crop_y:y1, crop_x:x1]) for frame in frames]
-    if "inpaint" in spec:
-        # After the crop, so the fill is not pulled from the dark frame border.
-        x0, y0, x1, y1 = spec["inpaint"]
-        mask = np.zeros(frames[0].shape[:2], np.uint8)
-        mask[max(0, y0 - crop_y):y1 - crop_y, max(0, x0 - crop_x):x1 - crop_x] = 255
-        frames = [cv2.inpaint(frame, mask, 4, cv2.INPAINT_TELEA) for frame in frames]
-    if "scale" in spec:
-        frames = [cv2.resize(frame, spec["scale"], interpolation=cv2.INTER_AREA) for frame in frames]
+    if not spec.get("geometry_first"):
+        crop_x, crop_y = spec.get("crop", (0, 0))[:2]
+        if "crop" in spec:
+            frames = [shape(frame, {"crop": spec["crop"]}) for frame in frames]
+        if "inpaint" in spec:
+            # After the crop, so the fill is not pulled from the dark frame border.
+            x0, y0, x1, y1 = spec["inpaint"]
+            mask = np.zeros(frames[0].shape[:2], np.uint8)
+            mask[max(0, y0 - crop_y):y1 - crop_y, max(0, x0 - crop_x):x1 - crop_x] = 255
+            frames = [cv2.inpaint(frame, mask, 4, cv2.INPAINT_TELEA) for frame in frames]
+        if "scale" in spec:
+            frames = [shape(frame, {"scale": spec["scale"]}) for frame in frames]
 
     OUT.mkdir(parents=True, exist_ok=True)
     video = OUT / f"{name}.mp4"
-    encode(frames, fps, video)
+    encode(frames, fps, spec, video)
     stills = {}
     for label, frame in spec["stills"].items():
-        still(video, frame, fps, OUT / f"{name}-{label}.jpg")
+        still(video, frame, OUT / f"{name}-{label}.jpg", spec.get("still_quality", 3))
         # Half a frame in, so a browser seek lands on this frame and not its neighbour.
         stills[label] = {"file": f"{name}-{label}.jpg", "frame": frame, "time": round((frame + 0.5) / fps, 3)}
-    still(video, 0, fps, OUT / f"{name}-poster.jpg")
+    still(video, 0, OUT / f"{name}-poster.jpg", spec.get("still_quality", 3))
 
     height, width = frames[0].shape[:2]
     entry = {
@@ -310,7 +357,7 @@ def prepare(name: str, review: bool = False) -> dict:
         "source": spec["source"],
         "width": width,
         "height": height,
-        "fps": fps,
+        "fps": round(fps, 3),
         "frames": len(frames),
         "duration": round(len(frames) / fps, 3),
         "poster": f"{name}-poster.jpg",
