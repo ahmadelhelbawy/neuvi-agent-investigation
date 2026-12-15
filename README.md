@@ -2,7 +2,7 @@
 
 An interactive simulation that shows how Neuvi's Investigation Agent works: it takes an alert from a detection model, gathers the evidence around it, works out what happened, and tells the store team what it found.
 
-It is built for presenting to founders, engineers, partners and investors. One click starts it; it then plays five situations in a loop until you pause or stop it. Four situations play recorded CCTV clips, with the evidence frames taken from the clip itself; one is illustrated.
+It is built for presenting to founders, engineers, partners and investors. One click starts it; it then plays five situations in a loop until you pause or stop it. Every situation plays a recorded CCTV clip, and every evidence frame is taken from that clip. Nothing on the cameras is drawn.
 
 ![The agent investigating an alert](docs/screenshots/02-agent-investigating.png)
 
@@ -32,7 +32,7 @@ The stage reads left to right: store cameras and the two detection models, the I
 | Situation | Footage | What the agent does | What the team gets |
 | :-- | :-- | :-- | :-- |
 | A shopper hides an item | Recorded, with the detector's own boxes | Pulls before, during and after from the recording; each of its three questions is answered by a frame | Findings that support the alert, with the frames |
-| A false alarm | Illustrated | One question stays open, so it asks for the moment after and looks again | "This looks like normal shopping" next to the alert |
+| A false alarm | Recorded, alert simulated | Two questions stay open, so it asks the recording for a later moment and looks again | "This looks like normal shopping" next to the alert |
 | An armed threat | Recorded, alarm simulated | Nothing, until the alarm and emergency response are already out | Evidence attached to an alarm that is already ringing |
 | Too unclear to call | Recorded, with the detector's own boxes | Asks the recording for a later moment, reassesses, still cannot see, stops | "Not enough to tell", marked for a person |
 | The agent cannot help | Recorded, alarm simulated | Runs out of time, allowance, or is offline (rotates each loop) | The alarm, delivered as normal, without findings |
@@ -43,7 +43,8 @@ The stage reads left to right: store cameras and the two detection models, the I
 - **Detector boxes and labels** appear only where the clip itself carries them, and are quoted "as recorded". The app never draws a detection over footage. Where a clip has none, the alarm is labelled "simulated for this clip".
 - **Evidence frames** are real frames of the clip at the time printed above them.
 - **The agent's observations and findings** are scripted, written from those frames. No vision model runs here.
-- **The other cameras** are drawn and labelled "Simulated".
+- **The other cameras** show the first frame of the other recordings and are labelled "Recorded stills". They do not play.
+- **Three of the five alerts are simulated**: the false alarm and the two armed-robbery clips carry no detector output. Each one says so on the picture, on the model row and in the narration.
 
 [`docs/FOOTAGE.md`](docs/FOOTAGE.md) has each clip's source, what was changed, and the permission questions to settle before showing this outside the company.
 
@@ -80,11 +81,12 @@ npm run test:e2e
 ```text
 src/
 ├── story/          The five situations as data, the clips they use, and the director that plays them
-├── stage/          The simulation: camera feed, drawn scenes, agent, inbox, wiring
+├── stage/          The simulation: camera feed, agent, inbox, wiring
 ├── capabilities/   The "built and next" reference page
 └── styles/         Design tokens and layout
 public/footage/     The clips the app plays, their evidence frames, and a manifest
 shop-robbery/       Source clips as supplied (not served, not redacted; see docs/FOOTAGE.md)
+normal1.mp4         Source clip for the false alarm, as supplied (same caveats)
 tools/footage/      The script that turns source clips into public/footage
 tests/              Browser tests
 docs/

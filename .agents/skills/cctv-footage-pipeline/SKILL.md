@@ -16,7 +16,7 @@ Recorded footage makes the simulation credible, and it is also the easiest place
 
 | Path | Holds |
 | :-- | :-- |
-| `shop-robbery/` | Source clips as supplied. Never edited, never served. |
+| `shop-robbery/`, `normal1.mp4` | Source clips as supplied. Never edited, never served. A clip outside `shop-robbery/` names its folder with `source_dir`. |
 | `tools/footage/prepare_footage.py` | The pipeline. One `CLIPS` entry per clip. |
 | `tools/footage/track_heads.py` | Head tracks for clips that have no detector box to follow. |
 | `tools/footage/tracks/*.json` | Its output, checked in. |
@@ -27,8 +27,8 @@ Recorded footage makes the simulation credible, and it is also the easiest place
 ## Workflow
 
 1. **Inspect before choosing.** Run `ffprobe` and build a contact sheet (`ffmpeg ... -vf "fps=2,scale=320:-1,tile=6x4"`). Write down what actually happens and when, in frames. Note any burned-in detector overlay and the exact frame where its label or colour changes.
-2. **Judge suitability.** Reject footage that is graphic, that cannot be made non-identifying, or whose rights are unknown and cannot be confirmed for the audience. Keep the illustration instead; an honest drawing beats a doubtful clip.
-3. **Add a `CLIPS` entry.** Crop away letterboxing and player chrome, never the detector's box or label. Pick stills by frame number.
+2. **Judge suitability.** Reject footage that is graphic, that cannot be made non-identifying, or whose rights are unknown and cannot be confirmed for the audience. The app has no drawn scenes to fall back on: a situation without a suitable recording is left out, not faked.
+3. **Add a `CLIPS` entry.** Crop away letterboxing and player chrome, never the detector's box or label, and never the camera's own timestamp. Pick stills by frame number. A source too large to hold in memory (4K) gets `geometry_first` with a `window`, `crop` and `scale`: it is trimmed and shaped while decoding, and its tracks and still numbers are then in output frames and pixels.
 4. **Hide every face.** Use `detector-box` mode when the clip carries a detector box (the head is the top band of the box), `tracks` mode otherwise. Mosaics must never cover a detector label.
 5. **Run the pipeline** with a clip name to get a review sheet (`footage-review-<name>.jpg`, in the repository root; delete it afterwards, never commit it):
 
